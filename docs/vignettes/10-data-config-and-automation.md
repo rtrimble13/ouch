@@ -12,28 +12,33 @@ configuration precedence · JSON and CSV output · exit codes as a contract
 
 ## 1. What data is loaded?
 
+<!-- docs: import 04-freelancer-quarterly.md default default -->
+<!-- docs: import 04-freelancer-quarterly.md default priya -->
+<!-- docs: import 02-the-april-surprise.md default okonkwo -->
+<!-- docs: import 05-scenarios-and-sweeps.md default reyes -->
+<!-- docs: run -->
 ```bash
 $ ouch data list
 ```
 
 ```
 federal: 2025, 2026
-state: CA-2025, CA-2026, CO-2025, CO-2026, FL-2025, FL-2026, MA-2025, MA-2026,
-       NY-2025, NY-2026, PA-2025, PA-2026, TX-2025, TX-2026, WA-2025, WA-2026
+state: CA-2025, CA-2026, CO-2025, CO-2026, FL-2025, FL-2026, MA-2025, MA-2026, NY-2025,
+NY-2026, PA-2025, PA-2026, TX-2025, TX-2026, WA-2025, WA-2026
 local: NYC-2025, NYC-2026
 ```
 
 That is everything `ouch` can compute today. Ask for anything else and you get
 an error rather than a wrong number:
 
+<!-- docs: run -->
 ```bash
 $ ouch estimate --state OR
 ```
 
 ```
 ✖ no tax data for state 'OR' in 2026
-  → available states: CA, CO, FL, MA, NY, PA, TX, WA — contribute a data file
-    (see spec appendix D)
+  → available states: CA, CO, FL, MA, NY, PA, TX, WA — contribute a data file (see spec appendix D)
 ```
 
 ### The search path
@@ -68,6 +73,7 @@ Priya's estimate has been carrying this warning since vignette 4:
 
 Ten lines fix it.
 
+<!-- docs: file ~/.local/share/ouch/taxdata/local/PHL-2026.yaml -->
 ```yaml
 # ~/.local/share/ouch/taxdata/local/PHL-2026.yaml
 meta:
@@ -101,14 +107,19 @@ Every field earns its place:
 
 Check it, then use it:
 
+<!-- docs: run -->
 ```bash
 $ ouch data list
 ```
 
 ```
+federal: 2025, 2026
+state: CA-2025, CA-2026, CO-2025, CO-2026, FL-2025, FL-2026, MA-2025, MA-2026, NY-2025,
+NY-2026, PA-2025, PA-2026, TX-2025, TX-2026, WA-2025, WA-2026
 local: NYC-2025, NYC-2026, PHL-2026
 ```
 
+<!-- docs: run -->
 ```bash
 $ ouch data validate
 ```
@@ -116,11 +127,29 @@ $ ouch data validate
 ```
   ✔ federal/2025.yaml
   ✔ federal/2026.yaml
-  ...
+  ✔ state/CA-2025.yaml
+  ✔ state/CA-2026.yaml
+  ✔ state/CO-2025.yaml
+  ✔ state/CO-2026.yaml
+  ✔ state/FL-2025.yaml
+  ✔ state/FL-2026.yaml
+  ✔ state/MA-2025.yaml
+  ✔ state/MA-2026.yaml
+  ✔ state/NY-2025.yaml
+  ✔ state/NY-2026.yaml
+  ✔ state/PA-2025.yaml
+  ✔ state/PA-2026.yaml
+  ✔ state/TX-2025.yaml
+  ✔ state/TX-2026.yaml
+  ✔ state/WA-2025.yaml
+  ✔ state/WA-2026.yaml
+  ✔ local/PHL-2026.yaml
+  ✔ local/NYC-2025.yaml
   ✔ local/NYC-2026.yaml
 ✔ 21 data files valid
 ```
 
+<!-- docs: run lines=1-16 -->
 ```bash
 $ ouch estimate --locality PHL
 ```
@@ -129,19 +158,19 @@ $ ouch estimate --locality PHL
 ╭─ ouch · Tax Year 2026 · Single · PA / PHL · fidelity: approximate ─╮
 │ Total income                                       $ 130,000       │
 │ Adjusted gross income                               $ 90,616       │
-│ Deduction (standard)                              $ (15,000)       │
-│ QBI deduction                                     $ (15,123)       │
-│ Taxable income                                      $ 60,493       │
+│ Deduction (standard)                              $ (16,100)       │
+│ QBI deduction                                     $ (14,903)       │
+│ Taxable income                                      $ 59,613       │
 │                                                                    │
-│ Federal income tax                                   $ 8,222       │
-│   ordinary                                             $ 8,222     │
+│ Federal income tax                                   $ 7,827       │
+│   ordinary                                             $ 7,827     │
 │ Self-employment tax                                 $ 18,368       │
 │   ──────────────────────────────────────────────────────────       │
-│ Federal total                                       $ 26,591       │
+│ Federal total                                       $ 26,195       │
 │ PA state tax                                         $ 2,782       │
 │ PHL local tax                                        $ 3,398       │
 │   ══════════════════════════════════════════════════════════       │
-│ TOTAL TAX BURDEN                                    $ 32,771       │
+│ TOTAL TAX BURDEN                                    $ 32,375       │
 ```
 
 **$3,398 that was invisible ten minutes ago.** Make it permanent by setting
@@ -149,6 +178,7 @@ $ ouch estimate --locality PHL
 
 ### A malformed file is a hard error
 
+<!-- docs: file ~/.local/share/ouch/taxdata/state/OR-2026.yaml -->
 ```yaml
 meta:
   jurisdiction: OR
@@ -156,6 +186,7 @@ meta:
 regime: progressive       # ...but no brackets
 ```
 
+<!-- docs: run keep='OR-2026' after=1 -->
 ```bash
 $ ouch data validate
 ```
@@ -172,6 +203,7 @@ $ echo $?
 
 And the same file blocks any computation that would use it:
 
+<!-- docs: run -->
 ```bash
 $ ouch estimate --state OR
 ```
@@ -183,10 +215,13 @@ $ ouch estimate --state OR
 Exit 5, not a zero-tax state. `ouch` will not compute through a file it cannot
 trust.
 
+<!-- docs: shell rm ~/.local/share/ouch/taxdata/state/OR-2026.yaml -->
+
 ---
 
 ## 3. Inspect any figure
 
+<!-- docs: run -->
 ```bash
 $ ouch data show federal 2026 --key niit
 ```
@@ -204,6 +239,7 @@ $ ouch data show federal 2026 --key niit
 }
 ```
 
+<!-- docs: run -->
 ```bash
 $ ouch data show state MA 2026 --key meta
 ```
@@ -214,7 +250,9 @@ $ ouch data show state MA 2026 --key meta
   "year": 2026,
   "schema_version": 3,
   "verified": false,
-  "source": ["MA DOR — Part B income tax rate"],
+  "source": [
+    "MA DOR — Part B income tax rate"
+  ],
   "notes": "4% surtax above $1M and 8.5% ST-gain rate not modeled."
 }
 ```
@@ -229,6 +267,7 @@ For `federal`, the second argument is the year and there is no third:
 
 ### What still needs checking
 
+<!-- docs: run -->
 ```bash
 $ ouch data verify
 ```
@@ -237,38 +276,56 @@ $ ouch data verify
 Unverified / projected data files (results carry a warning):
   ⚠ federal/2025
   ⚠ federal/2026
-  ⚠ state/CA-2025
   ⚠ state/CA-2026
-  ...
+  ⚠ state/CO-2026
+  ⚠ state/MA-2025
+  ⚠ state/MA-2026
+  ⚠ state/PA-2025
+  ⚠ state/PA-2026
+  ⚠ state/WA-2025
+  ⚠ state/WA-2026
+  ⚠ local/PHL-2026
 ```
 
-Everything, currently. `verified: false` is the shipped default until each
-figure has been independently checked against a primary source — an IRS Revenue
-Procedure, a state DOR publication. **Treat the shipped 2026 numbers as
-projected placeholders.** Every result computed from them carries a warning, and
-the vignettes' figures are illustrative for that reason.
+A file is `verified: true` only once every figure in it has been checked
+against a primary source — an IRS Revenue Procedure, a state DOR publication —
+and cited in `meta.source`. What's left here:
+- **Both federal files.** They're built from Rev. Procs and IRS forms, but some
+  of those forms are still drafts.
+- **2026 files carried forward from 2025.** CA and CO 2026 follow their DORs'
+  own guidance.
+- **Not yet checked.** MA, PA and WA.
+- **Your own PHL file**, which you marked unverified, as you should.
+
+Every result computed from an unverified file carries a warning.
 
 ---
 
 ## 4. Configuration
 
+<!-- docs: run keep='config.toml$|^general\.|^output\.' -->
 ```bash
 $ ouch config path
 $ ouch config show --origin
 ```
 
 ```
-ai.enabled = False    (default)
+~/.config/ouch/config.toml
+general.color = 'auto'    (default)
+general.confirm_destructive = True    (default)
+general.currency = 'USD'    (default)
 general.default_profile = 'default'    (default)
 general.tax_year = 'current'    (default)
 output.format = 'table'    (default)
+output.round_display = 'dollar'    (default)
+output.show_citations = True    (default)
 output.verbosity = 1    (default)
-...
 ```
 
 The `--origin` column is the useful part: it tells you *why* a setting has the
 value it has.
 
+<!-- docs: file ~/.config/ouch/config.toml -->
 ```toml
 # ~/.config/ouch/config.toml
 [general]
@@ -279,12 +336,13 @@ tax_year        = 2026
 verbosity = 2
 ```
 
+<!-- docs: run -->
 ```bash
 $ ouch config show --origin | grep default_profile
 ```
 
 ```
-general.default_profile = 'priya'    (/home/you/.config/ouch/config.toml)
+general.default_profile = 'priya'    (~/.config/ouch/config.toml)
 ```
 
 And an environment variable outranks the file:
@@ -348,30 +406,34 @@ ouch --config ~/work/ouch-config.toml estimate
 ## 5. Profiles as files
 
 ```bash
-$ ouch profile path
-$ ouch profile new second-opinion       # commented template
-$ ouch profile validate
-$ ouch profile show
+ouch profile path
+ouch profile new second-opinion       # commented template
+ouch profile validate
 ```
 
 `profile show` prints the **post-validation** view — defaults filled in, types
-coerced, exactly what the engine received:
+coerced, exactly what the engine received. Here is the start of Priya's (the
+config file above made her profile the default):
+
+<!-- docs: run lines=1-13 -->
+```bash
+$ ouch profile show
+```
 
 ```json
 {
   "tax_year": 2026,
   "taxpayer": {
     "name": "",
-    "birth_date": "1997-06-14",
+    "birth_date": "1992-02-11",
     "blind": false,
     "filing_status": "single",
-    "state": "TX",
+    "state": "PA",
     "locality": "",
     "residency_months": 12,
     "former_state": ""
   },
-  ...
-}
+  "spouse": null,
 ```
 
 When a figure surprises you, this is the fastest way to check that `ouch` read
@@ -380,16 +442,19 @@ what you meant.
 `profile validate` collects **every** error at once rather than stopping at the
 first:
 
+<!-- docs: shell printf '[taxpayer]\nfiling_status = "married"\n\n[income.investment]\nordinary_dividends  = 100\nqualified_dividends = 200\n' > ~/.config/ouch/profiles/broken.toml -->
+<!-- docs: run -->
+```bash
+$ ouch --profile broken profile validate
+```
+
 ```
 ✖ Profile validation failed (2 errors)
   [taxpayer.filing_status]
-    ✖ Input should be 'single', 'married_filing_jointly',
-      'married_filing_separately', 'head_of_household' or
-      'qualifying_surviving_spouse'
+    ✖ Input should be 'single', 'married_filing_jointly', 'married_filing_separately', 'head_of_household' or 'qualifying_surviving_spouse'
     → did you mean "married_filing_jointly" or "married_filing_separately"?
   [income.investment]
-    ✖ Value error, qualified dividends cannot exceed ordinary dividends
-      (box 1b of Form 1099-DIV is a subset of box 1a)
+    ✖ Value error, qualified dividends cannot exceed ordinary dividends (box 1b of Form 1099-DIV is a subset of box 1a)
 ```
 
 Exit 3. Note the hints: `ouch` recognises common mistakes and names the fix.
@@ -407,12 +472,14 @@ timestamped `.bak` next to the original.
 $ ouch --format json estimate
 ```
 
+Abridged, the shape is:
+
 ```json
 {
-  "ouch_version": "0.1.0",
+  "ouch_version": "…",
   "schema_version": 1,
   "tax_year": 2026,
-  "input_fingerprint": "sha256:3c0ddc8ff2678cbf74e386f45e34a4a2dadddfc1ea600476a32328cf0c8114dc",
+  "input_fingerprint": "sha256:…",
   "fidelity": "exact",
   "result": { "...": "every TaxResult field" },
   "trace": [ "...": "every line item" ],
@@ -421,10 +488,12 @@ $ ouch --format json estimate
 }
 ```
 
-Amounts are **decimal strings**, not floats — `"86510.60"`, never `86510.6`.
+Amounts are **decimal strings**, not floats — `"84322.53"`, never `84322.53`
+as a float.
 Parse them with `Decimal`, not `float`, or you have thrown away the reason
 `ouch` uses exact arithmetic internally.
 
+<!-- docs: run -->
 ```bash
 $ ouch --format json --profile okonkwo estimate | python3 -c "
 import json,sys
@@ -438,13 +507,10 @@ print('warnings', [w['message'] for w in d['warnings']])
 ```
 
 ```
-total    86510.60
-marginal 0.3478
+total    84322.53
+marginal 0.3445
 fidelity approximate
-warnings ['EITC: investment income exceeds the $11,950 limit',
-          'Tax data for 2026 is unverified (projected)',
-          'State tax data (NY 2026) is unverified',
-          'Safe harbor NOT met — see `ouch withhold check`']
+warnings ['itemizing trails the standard deduction by $16,500', 'child tax credit assumes each qualifying child, and you (or at least one spouse on a joint return), have a Social Security number valid for employment', 'EITC: investment income exceeds the $12,200 limit', 'Federal tax data for 2026 is unverified']
 ```
 
 `input_fingerprint` is a SHA-256 of the canonicalised input. Store it alongside
@@ -464,17 +530,18 @@ done.
 
 ### CSV
 
+<!-- docs: run -->
 ```bash
-$ ouch --format csv scenario sweep --var income.retirement.roth_conversion \
-                                   --range 0:50000:25000 \
-                                   --metric total_tax_all_jurisdictions
+$ ouch --format csv --profile reyes scenario sweep \
+       --var income.retirement.roth_conversion --range 0:50000:25000 \
+       --metric total_tax_all_jurisdictions
 ```
 
 ```
 income.retirement.roth_conversion,total_tax,step_marginal,cliff,total_tax_all_jurisdictions
-0,63854,,,63854
-25000,70954,0.2840,,70954
-50000,78054,0.2840,,78054
+0,64060,,,64060
+25000,71160,0.2840,,71160
+50000,78260,0.2840,,78260
 ```
 
 ### What honours what

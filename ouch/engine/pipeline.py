@@ -535,7 +535,7 @@ def _compute_federal(inp: TaxInput, fed: FederalData,
     warnings.extend(credits.warnings)
 
     # AMT credit carryforward (Form 8801): prior-year AMT is recoverable to
-    # the extent regular tax exceeds tentative minimum tax this year.
+    # the extent regular tax, less other credits, exceeds this year's TMT.
     amt_credit_used = ZERO
     carryover = Money(inp.carryovers.amt_credit)
     if carryover > ZERO and amt_add == ZERO:
@@ -548,7 +548,8 @@ def _compute_federal(inp: TaxInput, fed: FederalData,
             tb.add("fed.credits.amt", "Minimum tax credit (AMT carryforward)",
                    amt_credit_used, jurisdiction="federal",
                    rule="prior-year AMT recovered up to the excess of regular "
-                        "tax over tentative minimum tax",
+                        "tax, less other nonrefundable credits, over "
+                        "tentative minimum tax",
                    form_ref="Form 8801", authority="IRC §53",
                    inputs=("fed.taxable",), fidelity=Fidelity.APPROXIMATE)
         remaining_carryover = carryover - amt_credit_used
@@ -640,6 +641,7 @@ def run(inp: TaxInput, data: ResolvedData, *,
             taxable_social_security=fp.taxable_ss,
             itemized_total=fp.itemized.total,
             itemized_salt_income=fp.itemized.salt_income_component,
+            itemized_taken=fp.deduction_mode == "itemized",
             deduction_taken=fp.deduction, qbi_deduction=fp.qbi,
             overtime_deduction=fp.overtime,
         )

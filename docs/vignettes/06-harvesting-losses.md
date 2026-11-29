@@ -21,11 +21,53 @@ your broker's job and your decision.
 
 ---
 
+## The profile
+
+<!-- docs: profile default -->
+```toml
+schema_version = 2
+tax_year       = 2026
+
+[taxpayer]
+filing_status = "married_filing_jointly"
+birth_date    = "1982-03-15"
+state         = "MA"
+
+[spouse]
+birth_date = "1983-08-02"
+
+[income.wages]
+taxpayer_w2 = 245000
+spouse_w2   = 98000
+
+[income.investment]
+interest            = 2400
+ordinary_dividends  = 6800
+qualified_dividends = 5900
+short_term_gains    = 22000
+long_term_gains     = 3100
+
+[payments.withholding]
+federal_ytd          = 61000
+state_ytd            = 16200
+federal_per_period   = 2650
+state_per_period     = 700
+pay_periods_per_year = 24
+periods_remaining    = 1
+```
+
+`short_term_gains` is the March sale; `long_term_gains` is what his funds
+distributed. `periods_remaining = 1` pins the
+calendar to mid-December: one paycheck left.
+
+---
+
 ## 1. Get your lots in
 
 `ouch` reads one canonical CSV. Export from your broker and map the columns
 yourself:
 
+<!-- docs: file ~/lots.csv -->
 ```csv
 account,symbol,lot_id,quantity,acquired_date,cost_basis,current_price,as_of,asset_class,is_ira
 Taxable-Brokerage,ARKG,L-0217,400,2026-05-14,32800,46.50,2026-12-12,equity,false
@@ -47,6 +89,7 @@ the wash-sale trap in step 3.
 Note `L-0498`: 3.114 shares of VXUS bought on 28 November. That is a dividend
 reinvestment, and it is about to matter a great deal.
 
+<!-- docs: run -->
 ```bash
 $ ouch harvest import ~/lots.csv
 ```
@@ -78,6 +121,7 @@ Missing columns produce the canonical header so you can fix the export:
 
 ## 2. Scan
 
+<!-- docs: run width=120 -->
 ```bash
 $ ouch harvest scan --as-of 2026-12-12
 ```
@@ -92,12 +136,14 @@ Harvest candidates · marginal ST 32.80% / LT 23.80% (combined, computed numeric
     3 IEFA    L-0155     long      $ (6,100)       $ 1,722  ✖ IRA purchase in window — loss PERMANENTLY disallowed
     4 BND     L-0388     short     $ (2,955)         $ 969  ✔ clear
       ARKG L-9002: excluded — IRA lot — a loss there has no tax value
-  ⚠ VTI L-0102: gain lot crosses the long-term boundary in 40 days — waiting
-    changes the rate from short-term to long-term.
-  ⚠ NVDA L-0501: gain lot crosses the long-term boundary in 55 days — waiting
-    changes the rate from short-term to long-term.
+  ⚠ VTI L-0102: gain lot crosses the long-term boundary in 40 days — waiting changes the rate from short-term to
+long-term.
+  ⚠ NVDA L-0501: gain lot crosses the long-term boundary in 55 days — waiting changes the rate from short-term to
+long-term.
 
   Substantially-identical analysis covers exact symbol matches only (fidelity: approximate).
+
+Estimates only. ouch is not tax advice and does not prepare or file returns.
 ```
 
 ### The rates in the header
@@ -158,6 +204,7 @@ anything on the harvest list.
 
 ### Filter the noise
 
+<!-- docs: run -->
 ```bash
 $ ouch harvest scan --as-of 2026-12-12 --min-benefit 1500
 ```
@@ -168,15 +215,15 @@ Hides candidates whose benefit doesn't justify the trade.
 
 ## 3. Check the windows explicitly
 
+<!-- docs: run width=120 -->
 ```bash
 $ ouch harvest washsale-check --as-of 2026-12-12
 ```
 
 ```
-  ⚠ VXUS L-0431: 3.114 sh purchased 2026-11-28 in Taxable-Brokerage — $63 of the
-    loss disallowed if sold 2026-12-12
-  ⚠ IEFA L-0155: 500 sh purchased 2026-12-01 in Rollover-IRA (IRA — permanent) —
-    $6,100 of the loss disallowed if sold 2026-12-12
+  ⚠ VXUS L-0431: 3.114 sh purchased 2026-11-28 in Taxable-Brokerage — $63 of the loss disallowed if sold 2026-12-12
+  ⚠ IEFA L-0155: 500 sh purchased 2026-12-01 in Rollover-IRA (IRA — permanent) — $6,100 of the loss disallowed if sold
+2026-12-12
 ```
 
 Every loss lot, every conflict, the account each replacement sits in, and
@@ -200,6 +247,7 @@ forward half of the window. Hence the closing warning on every simulation.
 
 Sam picks the two clean lots.
 
+<!-- docs: run -->
 ```bash
 $ ouch harvest simulate --sell L-0217 --sell L-0388 --as-of 2026-12-12
 ```
@@ -212,9 +260,9 @@ Simulated sale of 2 lot(s) on 2026-12-12
 
   Tax effect:
                                   Before       After           Δ
-    Federal                     $ 68,532    $ 63,763   $ (4,769)
-    State (MA)                  $ 18,490    $ 17,632     $ (858)
-    Total tax                   $ 87,022    $ 81,396   $ (5,627)
+    Federal                     $ 69,350    $ 64,581   $ (4,769)
+    State (MA)                  $ 18,865    $ 18,007     $ (858)
+    Total tax                   $ 88,215    $ 82,589   $ (5,627)
 
   Deferred cost (harvesting is largely a deferral):
     Basis reduction                           $ 17,155
@@ -222,7 +270,9 @@ Simulated sale of 2 lot(s) on 2026-12-12
     Net present benefit @ 5% / 10 yr             $ 3,120
 
   ⚠ Do not repurchase these securities before 2027-01-12 (and turn off dividend
-    reinvestment).
+reinvestment).
+
+Estimates only. ouch is not tax advice and does not prepare or file returns.
 ```
 
 ### The deferred-cost block is the honest part
@@ -237,9 +287,10 @@ benefit** is $3,120 — a bit over half the headline number.
 
 You control all three assumptions:
 
+<!-- docs: run keep='Basis reduction|Future tax|Net present' -->
 ```bash
-ouch harvest simulate --sell L-0431 --sell L-0155 --as-of 2026-12-12 \
-                      --future-rate 0.15 --discount-rate 0.06 --horizon 20
+$ ouch harvest simulate --sell L-0431 --sell L-0155 --as-of 2026-12-12 \
+                        --future-rate 0.15 --discount-rate 0.06 --horizon 20
 ```
 
 ```
@@ -264,20 +315,36 @@ rates.
 
 Sell more and the statutory ordering (IRC §1211) becomes visible:
 
+<!-- docs: run -->
 ```bash
 $ ouch harvest simulate --sell L-0217 --sell L-0431 --sell L-0388 --as-of 2026-12-12
 ```
 
 ```
+Simulated sale of 3 lot(s) on 2026-12-12
+
   Short-term realized                     $ (25,396)
   Long-term realized                             $ 0
   Loss applied against ordinary income       $ (296)
 
   Tax effect:
                                   Before       After           Δ
-    Federal                     $ 68,532    $ 61,751   $ (6,781)
-    State (MA)                  $ 18,490    $ 17,220   $ (1,270)
-    Total tax                   $ 87,022    $ 78,972   $ (8,051)
+    Federal                     $ 69,350    $ 62,569   $ (6,781)
+    State (MA)                  $ 18,865    $ 17,595   $ (1,270)
+    Total tax                   $ 88,215    $ 80,165   $ (8,051)
+
+  Deferred cost (harvesting is largely a deferral):
+    Basis reduction                           $ 25,396
+    Future tax at assumed 23.80%               $ 6,044
+    Net present benefit @ 5% / 10 yr             $ 4,340
+
+  ⚠ VXUS L-0431: 3.114 share(s) repurchased inside the window — $63 of the loss would be
+disallowed. The pipeline figures above assume the FULL loss; clear the window first.
+
+  ⚠ Do not repurchase these securities before 2027-01-12 (and turn off dividend
+reinvestment).
+
+Estimates only. ouch is not tax advice and does not prepare or file returns.
 ```
 
 $25,396 of short-term losses against $22,000 of short-term gains and $3,100 of
@@ -295,6 +362,7 @@ from a pipeline re-run and not from `loss × rate`.
 
 ### Guardrails
 
+<!-- docs: run -->
 ```bash
 $ ouch harvest simulate --sell L-9001
 ```
@@ -304,6 +372,7 @@ $ ouch harvest simulate --sell L-9001
   → a loss inside an IRA has no tax value
 ```
 
+<!-- docs: run -->
 ```bash
 $ ouch harvest simulate --sell NOPE
 ```
@@ -333,11 +402,11 @@ Losses are not the only thing worth realizing. Run `scan` against a low-income
 profile and a different note appears:
 
 ```
-  ℹ Gain harvesting: $ 37,450 of room remains in the 0% preferential band —
+  ℹ Gain harvesting: $ 38,900 of room remains in the 0% preferential band —
     long-term gains realized up to that amount are taxed at 0% federally.
 ```
 
-That is the head-of-household 0% ceiling of $64,750 less $27,300 of taxable
+That is the 2026 head-of-household 0% ceiling of $66,200 less $27,300 of taxable
 income. This is vignette 1's lesson turned into a tool: the 0% preferential band
 is measured **from the floor set by ordinary income**, so a low-income year leaves
 room to realize long-term gains at zero federal tax and immediately repurchase —

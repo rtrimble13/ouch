@@ -18,11 +18,17 @@ pip install "ouch[pdf]"
 Without the extra, `ouch import pdf` stops immediately and tells you so.
 
 `ouch` reads four form types today: **W-2**, **1099-INT**, **1099-DIV**, and a
-**prior-year 1040**. Text-layer PDFs only — the ones your employer and broker
+**prior-year 1040**. On a 2026 W-2 it also reads the two new box 12 codes:
+**TP** (cash tips) and **TT** (qualified overtime), which feed the Schedule 1-A
+tips and overtime deductions. TP is *every* cash tip reported, so when box
+14b (the occupation code) is missing, or lists `000` for a job that doesn't
+qualify, the tips go to review for you to enter only the qualified part. Text-layer PDFs only — the ones your employer and broker
 publish. OCR for scanned paper is not implemented, and a scanned document falls
 through to manual entry rather than being silently guessed at.
 
 ---
+
+<!-- docs: static the import samples need real tax-form PDFs, which the docs don't ship -->
 
 ## 1. Point it at the folder
 

@@ -178,3 +178,16 @@ def test_missing_taxdata_path_fails_loudly(tmp_path: Path):
     r = _run(tmp_path, f'[taxdata]\npath = "{tmp_path / "nope"}"\n')
     assert r.returncode == 3
     assert "taxdata.path" in r.stderr and "not a directory" in r.stderr
+
+
+def test_unknown_option_is_a_usage_error_not_a_traceback(tmp_path):
+    """typer >= 0.16 raises its bundled click's exceptions even when
+    standalone click is installed; main() must still turn them into exit 2."""
+    import subprocess
+    import sys
+    r = subprocess.run([sys.executable, "-m", "ouch", "estimate", "--no-such-flag"],
+                       capture_output=True, text=True, env={"HOME": str(tmp_path),
+                                                            "PATH": "/usr/bin:/bin"})
+    assert r.returncode == 2
+    assert "No such option: --no-such-flag" in r.stderr
+    assert "Traceback" not in r.stderr

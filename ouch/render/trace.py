@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from rich.console import Console
+from rich.padding import Padding
+from rich.text import Text
 from rich.tree import Tree
 
 from ouch.model.result import ComputationTrace, LineItem
@@ -58,4 +60,6 @@ def render_full_trace(trace: ComputationTrace, *,
     console = console or Console()
     for item in trace.items:
         console.print(_describe(item))
-        console.print(f"  [dim]{item.rule}[/dim]")
+        # Padded, so a long rule wraps with its indent kept; Text, so a rule
+        # containing brackets isn't read as markup.
+        console.print(Padding(Text(item.rule, style="dim"), (0, 0, 0, 2)))

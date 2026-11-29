@@ -14,6 +14,7 @@ installment method · **which marginal rate you are actually reading**
 
 ## The profile
 
+<!-- docs: profile default -->
 ```toml
 schema_version = 2
 tax_year       = 2026
@@ -47,46 +48,50 @@ dollar of business income is §199A-qualified, and `ouch` will not assume it is.
 
 ## 1. The whole picture
 
+<!-- docs: run -->
 ```bash
 $ ouch estimate
 ```
 
 ```
-╭─────────────────── ouch · Tax Year 2026 · Single · PA · fidelity: approximate ───╮
-│ Total income                                       $ 130,000                     │
-│ Adjusted gross income                               $ 90,616                     │
-│ Deduction (standard)                              $ (15,000)                     │
-│ QBI deduction                                     $ (15,123)                     │
-│ Taxable income                                      $ 60,493                     │
-│                                                                                  │
-│ Federal income tax                                   $ 8,222                     │
-│   ordinary                                             $ 8,222                   │
-│ Self-employment tax                                 $ 18,368                     │
-│   ──────────────────────────────────────────────────────────                     │
-│ Federal total                                       $ 26,591                     │
-│ PA state tax                                         $ 2,782                     │
-│   ══════════════════════════════════════════════════════════                     │
-│ TOTAL TAX BURDEN                                    $ 29,373                     │
-│                                                                                  │
-│   Effective rate (of AGI)                               32.41%                   │
-│   Effective rate (of gross income)                      22.59%                   │
-│   Marginal rate on next dollar (combined)               20.67%                   │
-│                                                                                  │
-│ Withheld + paid (projected through year end)        $ 10,000                     │
-│ ▸ PROJECTED BALANCE DUE                             $ 19,373                     │
-│                                                                                  │
-│   ⚠  Tax data for 2026 is unverified (projected)                                 │
-│   ⚠  State tax data (PA 2026) is unverified                                      │
-│   ⚠  PA has local income taxes but no locality is set — local tax computed as    │
-│      zero, which is probably wrong                                               │
-│   ⚠  Safe harbor NOT met — see `ouch withhold check`                             │
-╰──────────────────────────────────────────────────────────────────────────────────╯
+╭────────────── ouch · Tax Year 2026 · Single · PA · fidelity: approximate ──────────────╮
+│ Total income                                       $ 130,000                           │
+│ Adjusted gross income                               $ 90,616                           │
+│ Deduction (standard)                              $ (16,100)                           │
+│ QBI deduction                                     $ (14,903)                           │
+│ Taxable income                                      $ 59,613                           │
+│                                                                                        │
+│ Federal income tax                                   $ 7,827                           │
+│   ordinary                                             $ 7,827                         │
+│ Self-employment tax                                 $ 18,368                           │
+│   ──────────────────────────────────────────────────────────                           │
+│ Federal total                                       $ 26,195                           │
+│ PA state tax                                         $ 2,782                           │
+│   ══════════════════════════════════════════════════════════                           │
+│ TOTAL TAX BURDEN                                    $ 28,977                           │
+│                                                                                        │
+│   Effective rate (of AGI)                               31.98%                         │
+│   Effective rate (of gross income)                      22.29%                         │
+│   Marginal rate on next dollar (combined)               20.67%                         │
+│                                                                                        │
+│ Withheld + paid (projected through year end)        $ 10,000                           │
+│ ▸ PROJECTED BALANCE DUE                             $ 18,977                           │
+│                                                                                        │
+│   ⚠  Federal tax data for 2026 is unverified                                           │
+│   ⚠  State tax data (PA 2026) is unverified                                            │
+│   ⚠  PA has local income taxes but no locality is set — local tax computed as zero,    │
+│ which is probably wrong                                                                │
+│   ⚠  Safe harbor NOT met — see `ouch withhold check`                                   │
+╰────────────────────────────────────────────────────────────────────────────────────────╯
+  Estimates only. ouch is not tax advice and does not prepare or file returns. Run `ouch
+--explain estimate` for detail.
 ```
 
 The single largest line is **self-employment tax, $18,368** — more than double
 her income tax. That is the whole story of freelancing: nobody is paying the
 employer half for you.
 
+<!-- docs: run lines=1-5 -->
 ```bash
 $ ouch explain fed.setax
 ```
@@ -94,9 +99,9 @@ $ ouch explain fed.setax
 ```
 fed.setax · $ 18,368 · Self-employment tax
 ├── Authority: IRC §1401 · Schedule SE
-├── Rule: 92.35% of SE net income; SS portion limited to the wage base remaining
-│   after the taxpayer's own W-2 social security wages (the wage base is per
-│   person)
+├── Rule: 92.35% of SE net income; SS portion limited to the wage base remaining after the
+│   taxpayer's own W-2 social security wages (the wage base is per person)
+└── taxdata.federal.2026 (data reference)
 ```
 
 $130,000 × 92.35% = $120,055 of SE net earnings, then 12.4% Social Security
@@ -107,8 +112,8 @@ outcomes, decided entirely by whether the business owner has wages elsewhere.
 
 ### The two effective rates disagree, and both are right
 
-- **32.41% of AGI** — because AGI is only $90,616.
-- **22.59% of gross income** — because gross is $130,000.
+- **31.98% of AGI** — because AGI is only $90,616.
+- **22.29% of gross income** — because gross is $130,000.
 
 $39,384 of above-the-line adjustments sit between the two. For anyone
 self-employed, the AGI-based rate flatters nothing and overstates the burden;
@@ -119,6 +124,7 @@ went to tax."
 
 ## 2. Sequencing: why QBI isn't 20% of $130,000
 
+<!-- docs: run keep='^(fed\.(setax|adjustments|income\.total|agi|deduction|qbi|taxable) |  ½ SE|  20% of qualified|  of taxable|  less net capital|  threshold)' -->
 ```bash
 $ ouch estimate --breakdown
 ```
@@ -129,26 +135,25 @@ fed.adjustments · $ 39,384 · Above-the-line adjustments
   ½ SE tax + SE health (limited to SE income) + IRA/HSA/retirement and other adjustments
 fed.income.total · $ 130,000 · Total income
 fed.agi · $ 90,616 · Adjusted gross income
-fed.deduction · $ 15,000 · Deduction (standard)
-fed.qbi · $ 15,123 · QBI deduction
-  20% of qualified business income after allocable adjustments, limited to 20%
-  of taxable income less net capital gain; wage/UBIA limit above the threshold
-fed.taxable · $ 60,493 · Taxable income
+fed.deduction · $ 16,100 · Deduction (standard)
+fed.qbi · $ 14,903 · QBI deduction
+  20% of qualified business income after allocable adjustments, limited to 20% of taxable
+fed.taxable · $ 59,613 · Taxable income
 ```
 
 The $39,384 of adjustments is ½ SE tax ($9,184) + health premiums ($7,200) +
 solo 401(k) ($23,000).
 
 Now the QBI number. Naïvely, 20% of $130,000 = $26,000. What `ouch` computes is
-**$15,123**, because §199A applies two reductions in sequence:
+**$14,903**, because §199A applies two reductions in sequence:
 
 1. **Qualified business income is reduced by the deductions attributable to
    the business** — the same ½ SE tax, health premiums, and retirement
    contribution. $130,000 − $39,384 = **$90,616**. Tentative deduction:
    20% × $90,616 = $18,123.
 2. **The overall limit**: 20% of taxable income before QBI, less net capital
-   gain. Taxable before QBI is $90,616 − $15,000 = $75,616, so the ceiling is
-   20% × $75,616 = **$15,123**.
+   gain. Taxable before QBI is $90,616 − $16,100 = $74,516, so the ceiling is
+   20% × $74,516 = **$14,903**.
 
 The ceiling binds. Priya is below the §199A threshold, so no wage or UBIA
 limitation applies and her business is not tested for SSTB status — those enter
@@ -173,6 +178,7 @@ Priya, the number answers "what would $1,000 of salaried income cost?"
 To price the next $1,000 of *business* income, sweep the field that actually
 moves:
 
+<!-- docs: run -->
 ```bash
 $ ouch scenario sweep --var income.business.schedule_c_net \
                       --range 125000:135000:5000 \
@@ -182,9 +188,11 @@ $ ouch scenario sweep --var income.business.schedule_c_net \
 ```
 income.business.schedule_c_net     Total tax   Δ tax/Δ var     marginal_rate_comb
 ──────────────────────────────────────────────────────────────
-       125,000        27,706             —                 0.2067
-       130,000        29,373        33.34%                 0.2067
-       135,000        31,040        33.34%                 0.2067
+       125,000        27,310             —                 0.2067
+       130,000        28,977        33.34%                 0.2067
+       135,000        30,644        33.34%                 0.2067
+
+Estimates only. ouch is not tax advice and does not prepare or file returns.
 ```
 
 **33.34%**, not 20.67%. The `Δ tax/Δ var` column — total tax divided by the
@@ -200,25 +208,32 @@ marginal rate prices a hypothetical extra dollar of wages.**
 
 ## 4. Where she stands on payments
 
+<!-- docs: run -->
 ```bash
 $ ouch withhold check
 ```
 
 ```
-Projected total tax                         $ 29,373
+Projected total tax                         $ 28,977
 Withheld to date (all jurisdictions)             $ 0
-Projected additional withholding                 $ 0     (10 periods × $ 0)
+Projected additional withholding                 $ 0
 Estimated payments                          $ 10,000
 Projected total payments                    $ 10,000
 ────────────────────────────────────────────────────────────
-Projected balance due                       $ 19,373
+Projected balance due                       $ 18,977
 
 Safe harbor analysis (federal):
-  90% of current-year tax                   $ 23,932
+  90% of current-year tax                   $ 23,576
   100% of prior-year tax                   $ 28,400
   Projected federal payments                $ 10,000
-  Status: ✗ SHORT by $ 13,932
-  Estimated underpayment penalty               $ 557   (Form 2210 approximation)
+  Status: ✗ SHORT by $ 13,576
+  Estimated underpayment penalty               $ 458   (Form 2210 approximation)
+  ⚠ Federal tax data for 2026 is unverified
+  ⚠ State tax data (PA 2026) is unverified
+  ⚠ PA has local income taxes but no locality is set — local tax computed as zero, which
+is probably wrong
+
+Estimates only. ouch is not tax advice and does not prepare or file returns.
 ```
 
 Two things to notice.
@@ -228,7 +243,7 @@ $118,000 is under the high-income threshold. The Okonkwos in vignette 2 faced
 110%. `ouch` picks the applicable variant from the data file rather than making
 you remember which one you are.
 
-**Here the current-year test is the cheaper one** — $23,932 versus $28,400 —
+**Here the current-year test is the cheaper one** — $23,576 versus $28,400 —
 which is the opposite of the usual advice. It happens whenever this year's
 income is *lower* than last year's. The safe harbor is the lesser of the
 applicable tests, and `ouch` uses whichever that is.
@@ -237,6 +252,7 @@ applicable tests, and `ouch` uses whichever that is.
 
 ## 5. The quarterly schedule
 
+<!-- docs: run -->
 ```bash
 $ ouch withhold estimates
 ```
@@ -244,24 +260,26 @@ $ ouch withhold estimates
 ```
 2026 quarterly estimated payments (federal)
 
-  90% of current-year tax             $ 23,932
+  90% of current-year tax             $ 23,576
   100% of prior-year tax            $ 28,400
   Withholding (counted as even)            $ 0
-  Required via estimates              $ 23,932   (target: safe-harbor)
+  Required via estimates              $ 23,576   (target: safe-harbor)
 
-  Q1  due 2026-04-15        $ 5,983   due  (paid $ 5,000)
-  Q2  due 2026-06-15        $ 5,983   due  (paid $ 5,000)
-  Q3  due 2026-09-15        $ 5,983   due
-  Q4  due 2027-01-15        $ 5,983   due
+  Q1  due 2026-04-15        $ 5,894   due  (paid $ 5,000)
+  Q2  due 2026-06-15        $ 5,894   due  (paid $ 5,000)
+  Q3  due 2026-09-15        $ 5,894   due
+  Q4  due 2027-01-15        $ 5,894   due
 
-  ℹ Income lumpy? `--annualized` with payments.annualized_income_fractions
-    shifts the requirement toward the quarters that earn the income.
+  ℹ Income lumpy? `--annualized` with payments.annualized_income_fractions shifts the
+requirement toward the quarters that earn the income.
+
+Estimates only. ouch is not tax advice and does not prepare or file returns.
 ```
 
 Statutory due dates, including the one everyone forgets: **Q4 is due in
 January of the following year.**
 
-Her $5,000 payments were each $983 short. The `(paid $ 5,000)` annotation
+Her $5,000 payments were each $894 short. The `(paid $ 5,000)` annotation
 tracks what the profile records against what each quarter needed.
 
 Note `Withholding (counted as even)`: $0 here, but if Priya also had a
@@ -271,24 +289,35 @@ employed spouse's W-4 is often the cheapest fix for a freelancer's shortfall.
 
 ### Target the balance instead of the penalty
 
+<!-- docs: run -->
 ```bash
 $ ouch withhold estimates --target zero
 ```
 
 ```
-  Required via estimates              $ 26,591   (target: zero)
+2026 quarterly estimated payments (federal)
 
-  Q1  due 2026-04-15        $ 6,648   due  (paid $ 5,000)
-  Q2  due 2026-06-15        $ 6,648   due  (paid $ 5,000)
-  Q3  due 2026-09-15        $ 6,648   due
-  Q4  due 2027-01-15        $ 6,648   due
+  90% of current-year tax             $ 23,576
+  100% of prior-year tax            $ 28,400
+  Withholding (counted as even)            $ 0
+  Required via estimates              $ 26,195   (target: zero)
+
+  Q1  due 2026-04-15        $ 6,549   due  (paid $ 5,000)
+  Q2  due 2026-06-15        $ 6,549   due  (paid $ 5,000)
+  Q3  due 2026-09-15        $ 6,549   due
+  Q4  due 2027-01-15        $ 6,549   due
+
+  ℹ Income lumpy? `--annualized` with payments.annualized_income_fractions shifts the
+requirement toward the quarters that earn the income.
+
+Estimates only. ouch is not tax advice and does not prepare or file returns.
 ```
 
 The default target is `safe-harbor` — the minimum that avoids a penalty. Pass
 `--target zero` and `ouch` sizes the payments to leave nothing owing in April
-instead: $26,591 rather than $23,932, or **$665 more per quarter**.
+instead: $26,195 rather than $23,576, or **$655 more per quarter**.
 
-(The `zero` target covers her *federal* total of $26,591. `withhold estimates`
+(The `zero` target covers her *federal* total of $26,195. `withhold estimates`
 schedules federal payments only; PA's $2,782 is a separate remittance to the
 state.)
 
@@ -305,6 +334,7 @@ the IRS.
 The **annualized income installment method** lets the requirement follow the
 income. Declare when you actually earn it:
 
+<!-- docs: append default -->
 ```toml
 [payments]
 annualized_income_fractions = ["0.10", "0.15", "0.25", "0.50"]
@@ -312,6 +342,7 @@ annualized_income_fractions = ["0.10", "0.15", "0.25", "0.50"]
 
 Four fractions, one per period, summing to 1.00 (± 0.01 — `ouch` validates it).
 
+<!-- docs: run -->
 ```bash
 $ ouch withhold estimates --annualized
 ```
@@ -319,21 +350,23 @@ $ ouch withhold estimates --annualized
 ```
 2026 quarterly estimated payments (federal)
 
-  90% of current-year tax             $ 23,932
+  90% of current-year tax             $ 23,576
   100% of prior-year tax            $ 28,400
   Withholding (counted as even)            $ 0
-  Required via estimates              $ 23,932   (target: safe-harbor)
+  Required via estimates              $ 23,576   (target: safe-harbor)
 
-  Q1  due 2026-04-15        $ 2,393   ✔ paid  (paid $ 5,000)
-  Q2  due 2026-06-15        $ 3,590   ✔ paid  (paid $ 5,000)
-  Q3  due 2026-09-15        $ 5,983   due
-  Q4  due 2027-01-15       $ 11,966   due
+  Q1  due 2026-04-15        $ 2,358   ✔ paid  (paid $ 5,000)
+  Q2  due 2026-06-15        $ 3,536   ✔ paid  (paid $ 5,000)
+  Q3  due 2026-09-15        $ 5,894   due
+  Q4  due 2027-01-15       $ 11,788   due
 
   ℹ Annualized income installment method: payments follow your income fractions
-    (approximate — the statutory Schedule AI factors are not applied).
+(approximate — the statutory Schedule AI factors are not applied).
+
+Estimates only. ouch is not tax advice and does not prepare or file returns.
 ```
 
-Same annual total, redistributed. Q1 drops from $5,983 to $2,393, and her
+Same annual total, redistributed. Q1 drops from $5,894 to $2,358, and her
 existing $5,000 payments now **clear** the first two quarters instead of falling
 short. The money moves to Q4, where the income actually is.
 
@@ -344,6 +377,7 @@ actual Form 2210 Schedule AI.
 
 Two guardrails:
 
+<!-- docs: shell sed -i '/^annualized_income_fractions/d' ~/.config/ouch/profiles/default.toml -->
 ```bash
 $ ouch withhold estimates --annualized      # without the fractions in the profile
 ```
@@ -377,7 +411,7 @@ The fix is to write the data file yourself; it takes about ten lines. Vignette
 │ PA state tax                                         $ 2,782       │
 │ PHL local tax                                        $ 3,398       │
 │   ══════════════════════════════════════════════════════════       │
-│ TOTAL TAX BURDEN                                    $ 32,771       │
+│ TOTAL TAX BURDEN                                    $ 32,375       │
 ```
 
 $3,398 that was invisible a moment ago. This is the general lesson about
