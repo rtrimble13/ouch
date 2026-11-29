@@ -15,6 +15,8 @@ belongs to
 
 ## The profile
 
+<!-- docs: import 02-the-april-surprise.md default okonkwo -->
+<!-- docs: profile default -->
 ```toml
 schema_version = 2
 tax_year       = 2026
@@ -46,6 +48,7 @@ federal_ytd          = 74000
 state_ytd            = 9000
 federal_per_period   = 3100
 pay_periods_per_year = 24
+periods_remaining    = 11
 
 [payments.prior_year]
 agi       = 340000
@@ -63,48 +66,52 @@ Three fields carry the move:
 
 ## 1. The result
 
+<!-- docs: run -->
 ```bash
 $ ouch estimate
 ```
 
 ```
-╭─── ouch · Tax Year 2026 · Married Filing Jointly · CA · fidelity: approximate ───╮
-│ Total income                                       $ 560,000                     │
-│ Adjusted gross income                              $ 560,000                     │
-│ Deduction (standard)                              $ (30,000)                     │
-│ Taxable income                                     $ 530,000                     │
-│                                                                                  │
-│ Federal income tax                                  $ 94,804                     │
-│   ordinary                                            $ 64,654                   │
-│   preferential (QD + LTCG)                            $ 30,150                   │
-│ Additional Medicare tax                                $ 927                     │
-│ Net investment income tax                            $ 7,866                     │
-│   ──────────────────────────────────────────────────────────                     │
-│ Federal total                                      $ 103,597                     │
-│ CA state tax                                        $ 25,745                     │
-│   ══════════════════════════════════════════════════════════                     │
-│ TOTAL TAX BURDEN                                   $ 129,342                     │
-│                                                                                  │
-│   Effective rate (of AGI)                               23.10%                   │
-│   Effective rate (of gross income)                      23.10%                   │
-│   Marginal rate on next dollar (combined)               30.32%                   │
-│                                                                                  │
-│ Withheld + paid (projected through year end)       $ 114,000                     │
-│ ▸ PROJECTED BALANCE DUE                             $ 15,342                     │
-│                                                                                  │
-│   ⚠  part-year residency: state tax allocated by month ratio (7/12 in CA,        │
-│      remainder in WA) — approximate; states use their own allocation schedules   │
-│   ⚠  AMT within 10% of regular tax — a small change could trigger it             │
-│   ⚠  EITC: investment income exceeds the $11,950 limit                           │
-│   ⚠  Tax data for 2026 is unverified (projected)                                 │
-│   ⚠  State tax data (CA 2026) is unverified                                      │
-╰──────────────────────────────────────────────────────────────────────────────────╯
+╭────── ouch · Tax Year 2026 · Married Filing Jointly · CA · fidelity: approximate ──────╮
+│ Total income                                       $ 560,000                           │
+│ Adjusted gross income                              $ 560,000                           │
+│ Deduction (standard)                              $ (32,200)                           │
+│ Taxable income                                     $ 527,800                           │
+│                                                                                        │
+│ Federal income tax                                  $ 93,778                           │
+│   ordinary                                            $ 63,628                         │
+│   preferential (QD + LTCG)                            $ 30,150                         │
+│ Additional Medicare tax                                $ 927                           │
+│ Net investment income tax                            $ 7,866                           │
+│   ──────────────────────────────────────────────────────────                           │
+│ Federal total                                      $ 102,571                           │
+│ CA state tax                                        $ 25,588                           │
+│   ══════════════════════════════════════════════════════════                           │
+│ TOTAL TAX BURDEN                                   $ 128,159                           │
+│                                                                                        │
+│   Effective rate (of AGI)                               22.89%                         │
+│   Effective rate (of gross income)                      22.89%                         │
+│   Marginal rate on next dollar (combined)               30.32%                         │
+│                                                                                        │
+│ Withheld + paid (projected through year end)       $ 117,100                           │
+│ ▸ PROJECTED BALANCE DUE                             $ 11,059                           │
+│                                                                                        │
+│   ⚠  part-year residency: state tax allocated by month ratio (7/12 in CA, remainder in │
+│ WA) — approximate; states use their own allocation schedules                           │
+│   ⚠  itemizing trails the standard deduction by $23,200                                │
+│   ⚠  AMT within 10% of regular tax — a small change could trigger it                   │
+│   ⚠  EITC: investment income exceeds the $12,200 limit                                 │
+│   ⚠  Federal tax data for 2026 is unverified                                           │
+│   ⚠  State tax data (CA 2026) is unverified                                            │
+╰────────────────────────────────────────────────────────────────────────────────────────╯
+  Estimates only. ouch is not tax advice and does not prepare or file returns. Run `ouch
+--explain estimate` for detail.
 ```
 
 The $190,000 of long-term gains and $11,000 of qualified dividends cost
 **$30,150** federally. All $201,000 of it lands in the 15% preferential band:
-ordinary taxable income of $329,000 sets the floor, which is past the 0% ceiling
-of $96,700 but well short of the 20% threshold of $600,050. On top of that,
+ordinary taxable income of $326,800 sets the floor, which is past the 0% ceiling
+of $98,900 but well short of the 20% threshold of $613,700. On top of that,
 **$7,866** of NIIT — 3.8% of the full $207,000 of net investment income
 ($5,000 interest + $12,000 dividends + $190,000 gains), since MAGI clears the
 joint threshold by far more than that.
@@ -113,6 +120,7 @@ joint threshold by far more than that.
 
 ## 2. How part-year allocation works — and its limit
 
+<!-- docs: run keep='^(ca|wa)\.' after=1 -->
 ```bash
 $ ouch estimate --breakdown
 ```
@@ -120,30 +128,31 @@ $ ouch estimate --breakdown
 ```
 ca.agi · $ 560,000 · CA AGI
   federal_agi + additions − subtractions
-ca.taxable · $ 548,920 · CA taxable income
+ca.taxable · $ 548,588 · CA taxable income
   state AGI less deduction and exemptions
-ca.tax · $ 25,745 · CA income tax
+ca.tax · $ 25,588 · CA income tax
   progressive rate schedule less credits
 wa.tax · $ 0 · WA income tax (part-year)
   full-year WA tax × 5/12 residency ratio
 ```
 
 `ouch` computes the **full-year** liability in each state and prorates by
-residency months. Full-year California on this income would be $44,134; times
-7/12 gives $25,745. Washington has no income tax, so the other five months cost
+residency months. Full-year California on this income would be $43,866; times
+7/12 gives $25,588. Washington has no income tax, so the other five months cost
 nothing.
 
 Confirm it directly:
 
+<!-- docs: run keep='CA state tax' -->
 ```bash
 $ ouch estimate --set taxpayer.residency_months=12
 ```
 
 ```
-│ CA state tax                                        $ 44,134           │
+│ CA state tax                                        $ 43,866           │
 ```
 
-**$18,389 of California tax avoided** by having moved in June rather than
+**$18,278 of California tax avoided** by having moved in June rather than
 January.
 
 ### Read the fidelity warning
@@ -165,19 +174,25 @@ by residency; only the state allocation is approximate.
 
 Change the former state to one that levies income tax and a second line appears:
 
+<!-- docs: run keep='CA state tax|NY \(part-year\)|══|TOTAL TAX BURDEN' -->
 ```bash
 $ ouch estimate --set taxpayer.former_state=NY
 ```
 
 ```
-│ CA state tax                                        $ 25,745           │
-│ NY (part-year)                                      $ 13,905           │
-│   ══════════════════════════════════════════════════════════           │
-│ TOTAL TAX BURDEN                                   $ 143,247           │
+│ CA state tax                                        $ 25,588                           │
+│ NY (part-year)                                      $ 13,771                           │
+│   ══════════════════════════════════════════════════════════                           │
+│ TOTAL TAX BURDEN                                   $ 141,930                           │
+```
+
+<!-- docs: run keep='^ny\.' after=1 -->
+```bash
+$ ouch estimate --set taxpayer.former_state=NY --breakdown
 ```
 
 ```
-ny.tax · $ 13,905 · NY income tax (part-year)
+ny.tax · $ 13,771 · NY income tax (part-year)
   full-year NY tax × 5/12 residency ratio
 ```
 
@@ -188,13 +203,15 @@ overstate it.
 
 ### Forget `former_state` and `ouch` tells you
 
+<!-- docs: run keep='part-year residency' after=2 -->
 ```bash
 $ ouch estimate --set taxpayer.former_state=""
 ```
 
 ```
-⚠  part-year residency: state tax allocated by month ratio (7/12 in CA,
-   remaining months unallocated — set taxpayer.former_state)
+│   ⚠  part-year residency: state tax allocated by month ratio (7/12 in CA, remaining    │
+│ months unallocated — set taxpayer.former_state if another taxing state applies) —      │
+│ approximate; states use their own allocation schedules                                 │
 ```
 
 Five months of income are then in nobody's base, which will understate the
@@ -211,33 +228,36 @@ local data for **NYC only**.
 For a state known to levy municipal income tax, an unset locality gets called
 out:
 
+<!-- docs: run keep='NY state tax|TOTAL TAX BURDEN|has local income taxes|probably wrong' -->
 ```bash
 $ ouch --profile okonkwo estimate --locality ""
 ```
 
 ```
-│ NY state tax                                        $ 17,836           │
-│ TOTAL TAX BURDEN                                    $ 74,539           │
-│   ⚠  NY has local income taxes but no locality is set — local tax computed
-│      as zero, which is probably wrong
+│ NY state tax                                        $ 17,520                           │
+│ TOTAL TAX BURDEN                                    $ 72,997                           │
+│   ⚠  NY has local income taxes but no locality is set — local tax computed as zero,    │
+│ which is probably wrong                                                                │
 ```
 
-With the locality set, the missing $11,971 appears:
+With the locality set, the missing $11,325 appears:
 
+<!-- docs: run keep='NY state tax|NYC local tax|══|TOTAL TAX BURDEN' -->
 ```bash
 $ ouch --profile okonkwo estimate --locality NYC
 ```
 
 ```
-│ NY state tax                                        $ 17,836           │
-│ NYC local tax                                       $ 11,971           │
-│   ══════════════════════════════════════════════════════════           │
-│ TOTAL TAX BURDEN                                    $ 86,511           │
+│ NY state tax                                        $ 17,520                           │
+│ NYC local tax                                       $ 11,325                           │
+│   ══════════════════════════════════════════════════════════                           │
+│ TOTAL TAX BURDEN                                    $ 84,323                           │
 ```
 
 The watched states are NY, PA, OH, MD, MI, KY, IN, MO, AL, DE, and WV. Ask for a
 locality with no data file and you get an error, not a zero:
 
+<!-- docs: run -->
 ```bash
 $ ouch estimate --locality BOSTON
 ```
@@ -270,11 +290,16 @@ ouch estimate --federal-only      # strip state and local entirely
 
 `--federal-only` is the fastest way to see how much of the burden is federal:
 
-```
-│ TOTAL TAX BURDEN                                   $ 103,597           │
+<!-- docs: run keep='TOTAL TAX BURDEN' -->
+```bash
+$ ouch estimate --federal-only
 ```
 
-$103,597 of $129,342 — about 80%.
+```
+│ TOTAL TAX BURDEN                                   $ 102,571                           │
+```
+
+$102,571 of $128,159 — about 80%.
 
 > These flags reload the tax data for the jurisdiction you name. Scenario
 > patches do the same: a scenario that changes `taxpayer.state`,
@@ -293,35 +318,42 @@ extent regular tax exceeds tentative minimum tax that year.
 
 Record it:
 
+<!-- docs: append default -->
 ```toml
 [carryovers]
 amt_credit = 31400
 ```
 
+<!-- docs: run keep='Federal income tax|  ordinary|  preferential|Additional Medicare|Net investment|Credits|│   ──|Federal total|AMT credit carryforward' -->
 ```bash
 $ ouch estimate
 ```
 
 ```
-│ Federal income tax                                  $ 94,804           │
-│   ordinary                                            $ 64,654         │
-│   preferential (QD + LTCG)                            $ 30,150         │
-│ Additional Medicare tax                                $ 927           │
-│ Net investment income tax                            $ 7,866           │
-│ Credits                                            $ (6,934)           │
-│   ──────────────────────────────────────────────────────────           │
-│ Federal total                                       $ 96,663           │
-│                                                                        │
-│   ⚠  AMT credit carryforward remaining: $24,466 (carries to future years)
+│ Federal income tax                                  $ 93,778                           │
+│   ordinary                                            $ 63,628                         │
+│   preferential (QD + LTCG)                            $ 30,150                         │
+│ Additional Medicare tax                                $ 927                           │
+│ Net investment income tax                            $ 7,866                           │
+│ Credits                                            $ (6,740)                           │
+│   ──────────────────────────────────────────────────────────                           │
+│ Federal total                                       $ 95,831                           │
+│   ⚠  AMT credit carryforward remaining: $24,660 (carries to future years)              │
+```
+
+<!-- docs: run lines=1-4 -->
+```bash
+$ ouch explain fed.credits.amt
 ```
 
 ```
-fed.credits.amt · $ 6,934 · Minimum tax credit (AMT carryforward)
-  prior-year AMT recovered up to the excess of regular tax over tentative
-  minimum tax
+fed.credits.amt · $ 6,740 · Minimum tax credit (AMT carryforward)
+├── Authority: IRC §53 · Form 8801
+├── Rule: prior-year AMT recovered up to the excess of regular tax, less other
+│   nonrefundable credits, over tentative minimum tax
 ```
 
-**$6,934 recovered this year, $24,466 still carried.** The limit is the
+**$6,740 recovered this year, $24,660 still carried.** The limit is the
 headroom between regular tax and tentative minimum tax — the credit exists
 precisely to unwind AMT once you are clear of it, so the more AMT-exposed the
 year, the less of it you can use. `ouch` reports the remainder rather than
@@ -337,8 +369,8 @@ They are not paying AMT, but they are close enough that another preference item
 would tip them in — and that would zero out the credit recovery entirely.
 
 **A caveat worth stating plainly:** `ouch`'s AMT is deliberately simplified. It
-adds back the standard deduction (or the SALT deduction if itemizing) and
-nothing else. **ISO bargain elements — the single most common cause of AMT for
+adds back the standard deduction (or the SALT deduction if itemizing) and the
+Schedule 1-A senior deduction, and nothing else. **ISO bargain elements — the single most common cause of AMT for
 people who have a credit carryforward at all — are not modeled.** The credit
 carryforward mechanics work; the AMT trigger detection will miss the exact
 situation that created Marcus's credit. Fidelity for this module is
@@ -348,6 +380,7 @@ situation that created Marcus's credit. Fidelity for this module is
 
 ## 6. Fixing the payments
 
+<!-- docs: run -->
 ```bash
 $ ouch withhold check
 $ ouch withhold solve --target safe-harbor
@@ -365,14 +398,14 @@ there.
 
 - Part-year state tax is the **full-year liability × residency-month ratio** —
   a real approximation, and `ouch` labels it as one.
-- Moving in June instead of January saved **$18,389** of California tax on these
+- Moving in June instead of January saved **$18,278** of California tax on these
   numbers.
 - `former_state` matters: leave it blank and five months of income sit in no
   state's base at all.
 - A missing locality is a **warning** in the eleven states known to levy one,
   and an **error** (exit 7) if you name a jurisdiction with no data file.
 - A prior AMT payment is a recoverable credit, limited each year by the
-  headroom between regular tax and tentative minimum tax — $6,934 of $31,400
+  headroom between regular tax and tentative minimum tax — $6,740 of $31,400
   this year.
 - `--state`, `--locality`, and `--federal-only` reload data, and so does a
   scenario patch that changes the jurisdiction.

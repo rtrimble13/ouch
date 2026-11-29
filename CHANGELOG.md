@@ -6,6 +6,23 @@ Changes that don't ship in the package (tests, CI, documentation) need no entry.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-29
+
+Fixes found while regenerating every sample in the manual and vignettes from real runs (rtrimble13/ouch#29). **Colorado estimates change** for filers who take the standard deduction.
+
+### Fixed
+
+- **Colorado:** the state income tax addback applied even on the standard deduction. It used the state income tax from the itemized comparison, so Colorado taxable income was overstated by that amount: $11,000 for the vignette 5 household. It now applies only when the federal return itemizes.
+- **Safe harbor without prior-year figures:** payments of at least 90% of this year's tax now count as meeting the safe harbor. Before, ouch reported "?" even then. Paying 90% satisfies the lesser of the two tests by itself; "?" is now kept for when payments fall short of it, where the prior-year test might still have passed.
+- **Unknown command-line options** printed a Python traceback instead of `✖ No such option` and exit 2. typer 0.16 and later raise errors from their own bundled copy of click, even when standalone click is also installed.
+- The minimum tax credit's trace line now states its limit correctly: regular tax, less other nonrefundable credits, over tentative minimum tax.
+
+### Changed
+
+- `withhold check` no longer prints a pay-period count when there's no paycheck withholding. That count depended on today's date and meant nothing. It also no longer repeats its own "see `ouch withhold check`" hint.
+- `estimate --breakdown` keeps the indent when a rule wraps.
+- `data show` prints non-ASCII characters as they are, not as `\u2014`.
+
 ## [0.7.0] - 2026-11-27
 
 State and New York City tax data checked against each revenue department's publications (rtrimble13/ouch#28). **State estimates change** for California, Colorado, New York and New York City residents.

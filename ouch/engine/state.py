@@ -30,6 +30,7 @@ class FederalContext:
     taxable_social_security: Money
     itemized_total: Money
     itemized_salt_income: Money  # state/local income tax deducted federally
+    itemized_taken: bool = False      # the federal return itemizes
     deduction_taken: Money = ZERO     # Form 1040 line 12e (standard or itemized)
     qbi_deduction: Money = ZERO       # Form 1040 line 13b (2026; 13a for 2025)
     overtime_deduction: Money = ZERO  # Schedule 1-A Part III
@@ -47,7 +48,10 @@ def _resolve_source_field(field: str | None, inp: TaxInput,
             Money(inv.tax_exempt_interest) - Money(inv.in_state_muni_interest),
         "treasury_interest": Money(inv.treasury_interest),
         "pension": Money(inp.income.retirement.pension),
-        "itemized_salt_income": ctx.itemized_salt_income,
+        # Only an itemizer deducted state income tax: zero on the standard
+        # deduction, whatever the itemized figures would have been.
+        "itemized_salt_income": (ctx.itemized_salt_income if ctx.itemized_taken
+                                 else ZERO),
         "federal_deduction": ctx.deduction_taken,
         "federal_qbi_deduction": ctx.qbi_deduction,
         "federal_overtime_deduction": ctx.overtime_deduction,

@@ -14,6 +14,7 @@ jurisdiction
 
 ## The profile
 
+<!-- docs: profile default -->
 ```toml
 schema_version = 2
 tax_year       = 2026
@@ -43,13 +44,14 @@ federal_ytd          = 42000
 state_ytd            = 11000
 federal_per_period   = 1800
 pay_periods_per_year = 24
+periods_remaining    = 12
 
 [payments.prior_year]
 agi       = 295000
 total_tax = 57000
 ```
 
-Baseline: **$63,854** of total tax, a 20.60% effective rate, and a 29.30%
+Baseline: **$64,060** of total tax, a 20.66% effective rate, and a 29.30%
 combined marginal rate.
 
 ---
@@ -59,6 +61,7 @@ combined marginal rate.
 The question is not "should we convert?" but "how much?". A sweep answers the
 whole shape at once.
 
+<!-- docs: run width=110 -->
 ```bash
 $ ouch scenario sweep --var income.retirement.roth_conversion \
                       --range 0:250000:25000
@@ -67,20 +70,25 @@ $ ouch scenario sweep --var income.retirement.roth_conversion \
 ```
 income.retirement.roth_conversion     Total tax   Δ tax/Δ var     total_tax_all_juri  marginal_rate_comb
 ──────────────────────────────────────────────────────────────────────────────────
-             0        63,854             —            63,854.0000              0.2930
-        25,000        70,954        28.40%            70,954.0000              0.2930
-        50,000        78,054        28.40%            78,054.0000              0.2930
-        75,000        85,154        28.40%            85,154.0000              0.2930
-       100,000        92,254        28.40%            92,254.0000              0.2930
-       125,000        99,354        28.40%            99,354.0000              0.2930
-       150,000       106,566        28.85%           106,566.0000              0.3730
-       175,000       115,666        36.40%           115,666.0000              0.3730   ⚠ cliff
-       200,000       124,766        36.40%           124,766.0000              0.3730
-       225,000       133,866        36.40%           133,866.0000              0.3730
-       250,000       142,966        36.40%           142,966.0000              0.3730
+             0        64,060             —            64,060.0000              0.2930
+        25,000        71,160        28.40%            71,160.0000              0.2930
+        50,000        78,260        28.40%            78,260.0000              0.2930
+        75,000        85,360        28.40%            85,360.0000              0.2930
+       100,000        92,460        28.40%            92,460.0000              0.2930
+       125,000        99,560        28.40%            99,560.0000              0.2930
+       150,000       106,660        28.40%           106,660.0000              0.2930
+       175,000       114,980        33.28%           114,980.0000              0.3730   ⚠ cliff
+       200,000       124,080        36.40%           124,080.0000              0.3730   ⚠ cliff
+       225,000       133,180        36.40%           133,180.0000              0.3730
+       250,000       142,280        36.40%           142,280.0000              0.3730
 
-⚠ Cliff detected at income.retirement.roth_conversion ≈ 175,000: marginal rate
-  jumps to 36.4% — a threshold or phase-out sits between the neighboring steps
+⚠ Cliff detected at income.retirement.roth_conversion ≈ 175,000: marginal rate jumps to 33.3% — a threshold or
+phase-out sits between the neighboring steps
+
+⚠ Cliff detected at income.retirement.roth_conversion ≈ 200,000: marginal rate jumps to 36.4% — a threshold or
+phase-out sits between the neighboring steps
+
+Estimates only. ouch is not tax advice and does not prepare or file returns.
 ```
 
 Three columns, three different questions:
@@ -98,6 +106,7 @@ along. Nobody converting in Colorado pays 24%.
 
 ### Narrow the range to find the edge
 
+<!-- docs: run -->
 ```bash
 $ ouch scenario sweep --var income.retirement.roth_conversion \
                       --range 100000:180000:10000 \
@@ -107,20 +116,26 @@ $ ouch scenario sweep --var income.retirement.roth_conversion \
 ```
 income.retirement.roth_conversion     Total tax   Δ tax/Δ var     marginal_rate_comb
 ──────────────────────────────────────────────────────────────
-       100,000        92,254             —                 0.2930
-       110,000        95,094        28.40%                 0.2930
-       120,000        97,934        28.40%                 0.2930
-       130,000       100,774        28.40%                 0.2930
-       140,000       103,614        28.40%                 0.2930
-       150,000       106,566        29.52%                 0.3730
-       160,000       110,206        36.40%                 0.3730   ⚠ cliff
-       170,000       113,846        36.40%                 0.3730
-       180,000       117,486        36.40%                 0.3730
+       100,000        92,460             —                 0.2930
+       110,000        95,300        28.40%                 0.2930
+       120,000        98,140        28.40%                 0.2930
+       130,000       100,980        28.40%                 0.2930
+       140,000       103,820        28.40%                 0.2930
+       150,000       106,660        28.40%                 0.2930
+       160,000       109,520        28.60%                 0.3730
+       170,000       113,160        36.40%                 0.3730   ⚠ cliff
+       180,000       116,800        36.40%                 0.3730
+
+⚠ Cliff detected at income.retirement.roth_conversion ≈ 170,000: marginal rate jumps to
+36.4% — a threshold or phase-out sits between the neighboring steps
+
+Estimates only. ouch is not tax advice and does not prepare or file returns.
 ```
 
-The transition sits between $140,000 and $150,000: the combined marginal rate
-goes 29.30% → 37.30% as the conversion pushes taxable income past $394,600 and
-out of the 24% federal bracket into 32%. Both figures decompose the same way —
+The transition sits between $150,000 and $160,000: the combined marginal rate
+goes 29.30% → 37.30% as the conversion pushes ordinary taxable income past
+$403,550 and out of the 24% federal bracket into 32%. (Their ordinary taxable
+income starts at $243,800, so there is $159,750 of room.) Both figures decompose the same way —
 `ouch estimate --marginal` reports federal 24.90% → 32.90% (the bracket plus
 0.9% Additional Medicare, since their wages already exceed the joint threshold),
 and Colorado's flat 4.4% rides on top of each.
@@ -128,7 +143,7 @@ and Colorado's flat 4.4% rides on top of each.
 The cliff flag fires when the *step* marginal jumps by more than
 `--cliff-threshold` (default 3 percentage points) between neighbouring points.
 
-**Conversions up to about $140,000 cost 28.40%. Beyond that, 36.40%.** That is
+**Conversions up to about $160,000 cost 28.40%. Beyond that, 36.40%.** That is
 the actionable finding, and it is nothing like "24%".
 
 Finer sweeps cost more compute — every point is a full pipeline run — so the
@@ -138,6 +153,7 @@ usual method is coarse, then narrow, as above.
 
 ## 2. Name the good one
 
+<!-- docs: run -->
 ```bash
 $ ouch scenario new roth-140k --set income.retirement.roth_conversion=140000
 ```
@@ -161,6 +177,7 @@ base = "default"
 
 Preview before writing with `--dry-run`:
 
+<!-- docs: run -->
 ```bash
 $ ouch --dry-run scenario new demo --set income.retirement.roth_conversion=50000 \
                                    --set taxpayer.state=TX
@@ -182,6 +199,7 @@ works against `--profile spouse` too.
 
 ## 3. Run and compare
 
+<!-- docs: run -->
 ```bash
 $ ouch scenario run roth-140k
 ```
@@ -190,16 +208,18 @@ $ ouch scenario run roth-140k
                                   baseline     roth-140k
 ────────────────────────────────────────────────────────
 AGI                              $ 310,000     $ 450,000
-Taxable income                   $ 280,000     $ 420,000
-Federal total                     $ 51,534      $ 85,134
+Taxable income                   $ 277,800     $ 417,800
+Federal total                     $ 50,508      $ 84,108
 NIIT                               $ 1,520       $ 1,520
-State tax                         $ 12,320      $ 18,480
-TOTAL TAX                         $ 63,854     $ 103,614
-Effective rate (AGI)                20.60%        23.03%
+State tax                         $ 13,552      $ 19,712
+TOTAL TAX                         $ 64,060     $ 103,820
+Effective rate (AGI)                20.66%        23.07%
 Marginal rate (next $)              29.30%        29.30%
 
 roth-140k: Δ tax vs baseline $ 39,760
   Marginal cost of the change: 28.40% of the changed amount (Δ input $ 140,000)
+
+Estimates only. ouch is not tax advice and does not prepare or file returns.
 ```
 
 `run NAME` is shorthand for `compare baseline NAME`. **`baseline` is a
@@ -212,21 +232,23 @@ marginal rate — the actual average cost of this actual change.
 
 ### Compare several at once
 
+<!-- docs: run -->
 ```bash
 $ ouch scenario new roth-max --template roth-conversion
 $ ouch scenario compare baseline roth-140k roth-max
 ```
 
 ```
+✔ scenario written to ~/.config/ouch/scenarios/roth-max.toml
                                   baseline     roth-140k      roth-max
 ──────────────────────────────────────────────────────────────────────
 AGI                              $ 310,000     $ 450,000     $ 385,000
-Taxable income                   $ 280,000     $ 420,000     $ 355,000
-Federal total                     $ 51,534      $ 85,134      $ 69,534
+Taxable income                   $ 277,800     $ 417,800     $ 352,800
+Federal total                     $ 50,508      $ 84,108      $ 68,508
 NIIT                               $ 1,520       $ 1,520       $ 1,520
-State tax                         $ 12,320      $ 18,480      $ 15,620
-TOTAL TAX                         $ 63,854     $ 103,614      $ 85,154
-Effective rate (AGI)                20.60%        23.03%        22.12%
+State tax                         $ 13,552      $ 19,712      $ 16,852
+TOTAL TAX                         $ 64,060     $ 103,820      $ 85,360
+Effective rate (AGI)                20.66%        23.07%        22.17%
 Marginal rate (next $)              29.30%        29.30%        29.30%
 
 roth-140k: Δ tax vs baseline $ 39,760
@@ -234,6 +256,8 @@ roth-140k: Δ tax vs baseline $ 39,760
 
 roth-max: Δ tax vs baseline $ 21,300
   Marginal cost of the change: 28.40% of the changed amount (Δ input $ 75,000)
+
+Estimates only. ouch is not tax advice and does not prepare or file returns.
 ```
 
 Rows appear conditionally: NIIT, state, and local lines show only when some
@@ -245,6 +269,7 @@ income you did not touch.
 
 ## 4. Templates
 
+<!-- docs: run -->
 ```bash
 $ ouch scenario new hsa --template hsa-max
 ```
@@ -281,6 +306,7 @@ Patches take three forms:
 | relative | `"+10%"`, `"-5000"`, `"+2500"` | Adjust from the base value |
 | computed | `"= income.wages.taxpayer_w2 * 0.10"` | Arithmetic over paths and numbers |
 
+<!-- docs: file ~/.config/ouch/scenarios/tuned.toml -->
 ```toml
 name        = "tuned"
 base        = "default"
@@ -292,6 +318,7 @@ description = "10% raise, and a solo 401(k) sized at 10% of wages"
 "income.investment.interest" = "-1500"
 ```
 
+<!-- docs: run -->
 ```bash
 $ ouch scenario compare baseline tuned
 ```
@@ -300,16 +327,18 @@ $ ouch scenario compare baseline tuned
                                   baseline         tuned
 ────────────────────────────────────────────────────────
 AGI                              $ 310,000     $ 308,500
-Taxable income                   $ 280,000     $ 278,500
-Federal total                     $ 51,534      $ 51,117
+Taxable income                   $ 277,800     $ 276,300
+Federal total                     $ 50,508      $ 50,280
 NIIT                               $ 1,520       $ 1,463
-State tax                         $ 12,320      $ 12,254
-TOTAL TAX                         $ 63,854      $ 63,371
-Effective rate (AGI)                20.60%        20.54%
+State tax                         $ 13,552      $ 13,486
+TOTAL TAX                         $ 64,060      $ 63,766
+Effective rate (AGI)                20.66%        20.67%
 Marginal rate (next $)              29.30%        29.30%
 
-tuned: Δ tax vs baseline $ (483)
-  Marginal cost of the change: -1.19% of the changed amount (Δ input $ 40,500)
+tuned: Δ tax vs baseline $ (294)
+  Marginal cost of the change: -0.73% of the changed amount (Δ input $ 40,500)
+
+Estimates only. ouch is not tax advice and does not prepare or file returns.
 ```
 
 > **Every patch value resolves against the *base* profile, not against the
@@ -330,6 +359,7 @@ never calls `eval` on your scenario files.
 A scenario can carry conditions that must hold. This is how you encode "convert,
 but never past this rate":
 
+<!-- docs: file ~/.config/ouch/scenarios/guardrail.toml -->
 ```toml
 name        = "guardrail"
 base        = "default"
@@ -342,6 +372,7 @@ description = "Convert only while the federal marginal rate stays under 30%"
 "result.marginal_rate_federal" = {lt = 0.30}
 ```
 
+<!-- docs: run -->
 ```bash
 $ ouch scenario compare baseline guardrail
 ```
@@ -350,12 +381,16 @@ $ ouch scenario compare baseline guardrail
                                   baseline     guardrail
 ────────────────────────────────────────────────────────
 AGI                              $ 310,000     $ 510,000
-TOTAL TAX                         $ 63,854     $ 124,766
-Effective rate (AGI)                20.60%        24.46%
+Taxable income                   $ 277,800     $ 477,800
+Federal total                     $ 50,508     $ 101,728
+NIIT                               $ 1,520       $ 1,520
+State tax                         $ 13,552      $ 22,352
+TOTAL TAX                         $ 64,060     $ 124,080
+Effective rate (AGI)                20.66%        24.33%
 Marginal rate (next $)              29.30%        37.30%
 
-guardrail: Δ tax vs baseline $ 60,912
-  Marginal cost of the change: 30.46% of the changed amount (Δ input $ 200,000)
+guardrail: Δ tax vs baseline $ 60,020
+  Marginal cost of the change: 30.01% of the changed amount (Δ input $ 200,000)
   ✖ assert result.marginal_rate_federal lt 0.3 violated (actual 0.3290)
 ✖ scenario assertion violated (see above)
 ```
@@ -381,40 +416,46 @@ A patch can move the household, not just change its numbers. Each scenario
 loads the tax data its *patched* profile needs, so changing `taxpayer.state`
 or `taxpayer.locality` applies the new jurisdiction's rates:
 
+<!-- docs: run -->
 ```bash
 $ ouch scenario new tx-move --template relocate-state
 $ ouch scenario compare baseline tx-move
 ```
 
 ```
+✔ scenario written to ~/.config/ouch/scenarios/tx-move.toml
                                   baseline       tx-move
 ────────────────────────────────────────────────────────
 AGI                              $ 310,000     $ 310,000
-Taxable income                   $ 280,000     $ 280,000
-Federal total                     $ 51,534      $ 51,534
+Taxable income                   $ 277,800     $ 277,800
+Federal total                     $ 50,508      $ 50,508
 NIIT                               $ 1,520       $ 1,520
-State tax                         $ 12,320           $ 0
-TOTAL TAX                         $ 63,854      $ 51,534
-Effective rate (AGI)                20.60%        16.62%
+State tax                         $ 13,552           $ 0
+TOTAL TAX                         $ 64,060      $ 50,508
+Effective rate (AGI)                20.66%        16.29%
 Marginal rate (next $)              29.30%        24.90%
 
-tx-move: Δ tax vs baseline $ (12,320)
+tx-move: Δ tax vs baseline $ (13,552)
+
+Estimates only. ouch is not tax advice and does not prepare or file returns.
 ```
 
-**$12,320 a year.** No marginal cost is printed, because a state code has no
+**$13,552 a year.** No marginal cost is printed, because a state code has no
 numeric Δ input. The federal column doesn't move, since Colorado's tax never
 reached the federal return here (the SALT deduction goes unused under the
 standard deduction).
 
 Read the template's description before you act on that figure:
 
+<!-- docs: run -->
 ```bash
 $ ouch scenario show tx-move
 ```
 
 ```
 tx-move (base: default)
-  Move to a no-income-tax state (income tax only — property, sales, insurance and cost of living are outside ouch's scope)
+  Move to a no-income-tax state (income tax only — property, sales, insurance and cost of
+living are outside ouch's scope)
   tags: relocation
   taxpayer.state = 'TX'
   taxpayer.locality = ''
@@ -424,24 +465,29 @@ Property tax, sales tax, insurance, and cost of living are often what makes a
 move a wash, and they are outside `ouch`'s scope.
 
 For a quick one-off you can skip the scenario file: `ouch estimate --state TX`
-gives the same $51,534. The scenario is worth keeping when you want to compare
+gives the same $50,508. The scenario is worth keeping when you want to compare
 the move against other changes, or sweep income under both states.
 
 ---
 
 ## 8. Housekeeping
 
+<!-- docs: run width=110 -->
 ```bash
 $ ouch scenario list
 ```
 
 ```
   guardrail                Convert only while the federal marginal rate stays under 30%
+  hsa                      Max the HSA (family limit — verify the year's figure)  [deduction]
   roth-140k
   roth-max                 Convert from traditional IRA before year end  [retirement]
   tuned                    10% raise, and a solo 401(k) sized at 10% of wages
+  tx-move                  Move to a no-income-tax state (income tax only — property, sales, insurance and
+cost of living are outside ouch's scope)  [relocation]
 ```
 
+<!-- docs: run -->
 ```bash
 $ ouch scenario show roth-max
 ```
@@ -454,6 +500,7 @@ roth-max (base: default)
   assert result.marginal_rate_federal lt 0.35
 ```
 
+<!-- docs: run -->
 ```bash
 $ ouch scenario delete tuned
 ```
@@ -472,6 +519,7 @@ version-control them, share them, hand-edit them.
 
 ## 9. Feeding a spreadsheet
 
+<!-- docs: run -->
 ```bash
 $ ouch --format csv scenario sweep --var income.retirement.roth_conversion \
                                    --range 0:50000:25000 \
@@ -480,9 +528,9 @@ $ ouch --format csv scenario sweep --var income.retirement.roth_conversion \
 
 ```
 income.retirement.roth_conversion,total_tax,step_marginal,cliff,total_tax_all_jurisdictions
-0,63854,,,63854
-25000,70954,0.2840,,70954
-50000,78054,0.2840,,78054
+0,64060,,,64060
+25000,71160,0.2840,,71160
+50000,78260,0.2840,,78260
 ```
 
 `sweep` is the one command that honours `--format csv`. The `cliff` column is
@@ -494,7 +542,7 @@ income.retirement.roth_conversion,total_tax,step_marginal,cliff,total_tax_all_ju
 
 - "Fill up the 24% bracket" was wrong twice: the all-in cost of conversion is
   **28.40%** because of Colorado, and the bracket edge that matters sits near
-  **$140,000**, past which it becomes **36.40%**.
+  **$160,000**, past which it becomes **36.40%**.
 - `Δ tax/Δ var` prices the change; `marginal_rate_combined` describes where you
   landed. They are different columns for a reason.
 - Scenarios are patches, so they stay correct as the base profile changes

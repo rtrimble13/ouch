@@ -8,9 +8,10 @@ Work through them in order and you will have used every command `ouch` has.
 
 > All people, incomes, and portfolios below are invented. All command output is
 > real — produced by running the commands shown against the profiles shown,
-> using the tax data that ships with `ouch`. **That data is projected and
-> unverified**, so treat every figure as illustrative of the *tool*, not
-> authoritative about the *law*. (Vignette 9 is the one exception: the AI
+> using the tax data that ships with `ouch`, and checked by the test suite
+> (`scripts/docsamples.py`). **Some of that data is still unverified** (the
+> manual's §9.2 says which), so treat every figure as illustrative of the
+> *tool*, not authoritative about the *law*. (Vignette 9 is the one exception: the AI
 > model's *answers* there are written for the tutorial, since running a live
 > session would transmit data. It says so at the top.)
 >

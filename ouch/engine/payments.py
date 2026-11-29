@@ -63,7 +63,10 @@ def safe_harbor(inp: TaxInput, federal_total_tax: Money,
         met = projected_federal_payments >= required
     else:
         required = current_90
-        met = None  # prior-year data missing disables the definitive test
+        # The harbor needs only the lesser of the two requirements, so
+        # clearing 90% of this year's tax settles it without prior-year data.
+        # Short of that, the prior-year test might still pass: unknown.
+        met = True if projected_federal_payments >= current_90 else None
 
     shortfall = maxm(ZERO, required - projected_federal_payments)
 

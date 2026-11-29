@@ -42,9 +42,12 @@ def check(ctx: typer.Context) -> None:
                   f"{result.total_tax_all_jurisdictions.fmt():>12}")
     console.print(f"Withheld to date (all jurisdictions)    "
                   f"{(Money(w.federal_ytd) + Money(w.state_ytd) + Money(w.local_ytd)).fmt():>12}")
+    # No paycheck withholding at all: the period count (derived from today's
+    # date) means nothing, so don't show it.
+    basis = (f"     ({w.periods_remaining} periods × "
+             f"$ {per_period.round_dollar().amount:,.0f})" if per_period > ZERO else "")
     console.print(f"Projected additional withholding        {additional.fmt():>12}"
-                  f"     ({w.periods_remaining} periods × "
-                  f"$ {per_period.round_dollar().amount:,.0f})")
+                  f"{basis}")
     if multi:
         console.print("  per period: " + " · ".join(
             f"{name} {Money(v).fmt()}" for name, v in (
@@ -83,6 +86,8 @@ def check(ctx: typer.Context) -> None:
             console.print(f"  Status: ? current-year test shortfall "
                           f"{sh.shortfall.fmt()} (prior-year data missing)")
     for warning in result.warnings:
+        if warning.startswith("Safe harbor NOT met"):
+            continue  # the pointer to this very command; the status says it
         console.print(f"  ⚠ {warning}")
     console.print(f"\n[dim]{DISCLAIMER.splitlines()[0]}[/dim]")
 

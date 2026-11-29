@@ -46,14 +46,15 @@ variable is a config change, not a code change.
 
 ### It is off until you turn it on
 
+<!-- docs: import 02-the-april-surprise.md default default -->
+<!-- docs: run -->
 ```bash
 $ ouch ask "why did my effective rate jump?"
 ```
 
 ```
 ✖ AI is off by default and not enabled
-  → set [ai] enabled = true in config.toml, or OUCH_AI_ENABLED=1 — nothing is
-    transmitted until you opt in
+  → set [ai] enabled = true in config.toml, or OUCH_AI_ENABLED=1 — nothing is transmitted until you opt in
 ```
 
 ```bash
@@ -147,12 +148,12 @@ when figures matter.
 
 > Reviewed your 2026 position. Four things, most important first.
 >
-> **1. You are $283 from the safe harbor, and $20,061 from square in April.**
-> Those are different problems. The penalty exposure is trivial — an estimated
-> $11 [payments.safe_harbor]. The cash exposure is not: you will owe $20,061 at
-> filing [total.balance]. Increasing federal withholding by about $26 per
-> period clears the penalty; about $1,824 per period clears the balance. Run
-> `ouch withhold solve --target zero --w4` to see both.
+> **1. You will owe $17,873 in April, but no penalty — by a thin margin.**
+> Those are different problems. Your federal payments clear the safe harbor
+> with $821 to spare [payments.safe_harbor], so there's no penalty as things
+> stand. The cash exposure is real: you will owe $17,873 at filing
+> [total.balance]. About $1,625 more per period clears it. Run
+> `ouch withhold solve --target zero --w4` to see the W-4 entries.
 >
 > **2. Three taxes your employers were never going to withhold.** Additional
 > Medicare of $512 [fed.medicare.additional] — the withholding threshold is per
@@ -163,7 +164,7 @@ when figures matter.
 > Security wage base.
 >
 > **3. Your standard deduction is beating your itemized deduction by
-> $20,000.** [fed.deduction] shows $30,000 standard against $10,000 itemized.
+> $16,500.** [fed.deduction] shows $32,200 standard against $15,700 itemized.
 > If you are charitably inclined, bunching two years of giving into one could
 > flip that. I would want to run it before claiming a number — say the word and
 > I will.
@@ -172,10 +173,10 @@ when figures matter.
 > dual-earner household under-withholds twice running. It is not visible in
 > your numbers; it is visible in the shape of your situation.
 >
-> Two limits worth stating: the 2026 tax data loaded here is projected and
-> unverified, so treat the magnitudes as planning-grade. And I cannot see your
-> cash-flow constraints, which is the only input that decides between items 1a
-> and 1b.
+> Two limits worth stating: the 2026 federal data loaded here is built partly
+> from draft IRS forms and is still marked unverified, so treat the magnitudes
+> as planning-grade. And I cannot see your cash-flow constraints, which is the
+> only input that decides whether to act on item 1 now.
 
 Note the shape: prioritized by dollars, every figure bracketed with the trace
 line it came from, an offer to *run* something rather than estimate it, and
@@ -251,11 +252,11 @@ dollar figure over $100 in the model's answer must match a registered number
 within $1.
 
 ```python
->>> ungrounded_figures("You owe $20,061 and could save $9,400.", registry)
+>>> ungrounded_figures("You owe $17,873 and could save $9,400.", registry)
 [Decimal('9400')]
 ```
 
-$20,061 came from a tool. $9,400 did not. The model is then sent a correction
+$17,873 came from a tool. $9,400 did not. The model is then sent a correction
 naming the exact figures:
 
 ```

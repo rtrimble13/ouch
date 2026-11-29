@@ -99,8 +99,10 @@ Development install:
 git clone <this repo> && cd ouch
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest                     # full suite incl. golden fixtures
+pytest                     # full suite incl. golden fixtures and doc samples
 ouch data validate         # schema-check shipped tax data
+python scripts/docsamples.py --write docs/MANUAL.md docs/vignettes/*.md
+                           # regenerate the docs' sample output after a change
 make check                 # everything CI runs, incl. the version gate
 ```
 
@@ -157,11 +159,15 @@ Global options go before the command: `ouch --format json estimate`,
 
 ## Tax data honesty
 
-Shipped data files carry `verified: false` until every figure has been
-independently checked against primary sources (IRS Revenue Procedures, state
-DOR publications). Every result computed from unverified data carries a
-warning, and `ouch data verify` lists the files needing review. See spec
-appendix D for the contribution checklist.
+A data file is marked `verified: true` only when every figure in it has been
+checked against primary sources (IRS Revenue Procedures and forms, state DOR
+publications) and cited in its `meta.source`. Today that's CA 2025, CO 2025,
+NY and NYC 2025 and 2026, TX and FL. The federal files are built from Rev.
+Proc. 2025-32 and the IRS's 2026 forms, but some of those are still drafts, so
+they stay unverified until the final forms are out. MA, PA and WA haven't been
+checked yet. Every result computed from unverified data carries a warning, and
+`ouch data verify` lists the files needing review. See spec appendix D for the
+contribution checklist.
 
 ## Exit codes
 

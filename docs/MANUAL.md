@@ -272,29 +272,39 @@ dependent. The same restriction applies to scenario patch paths.
 
 Output anatomy:
 
+<!-- docs: import vignettes/01-first-estimate.md default maya -->
+<!-- docs: import vignettes/02-the-april-surprise.md default okonkwo -->
+<!-- docs: import vignettes/04-freelancer-quarterly.md default priya -->
+<!-- docs: shell printf '\n[payments]\nannualized_income_fractions = ["0.10", "0.15", "0.25", "0.50"]\n' >> ~/.config/ouch/profiles/priya.toml -->
+<!-- docs: import vignettes/05-scenarios-and-sweeps.md default reyes -->
+<!-- docs: import vignettes/06-harvesting-losses.md default sam -->
+<!-- docs: import vignettes/06-harvesting-losses.md ~/lots.csv ~/lots.csv -->
+<!-- docs: shell ouch --profile sam harvest import ~/lots.csv -->
+<!-- docs: shell printf 'schema_version = 2\ntax_year = 2025\n\n[taxpayer]\nfiling_status = "single"\nstate = "TX"\n\n[[dependents]]\nbirth_date = "2018-04-01"\nrelationship = "child"\n\n[income.wages]\ntaxpayer_w2 = 85000\n\n[payments.withholding]\nfederal_ytd = 9000\n' > ~/.config/ouch/profiles/single-parent.toml -->
+<!-- docs: output keep='^[╭│╰]' -- ouch --profile maya estimate -->
 ```
 ╭───────── ouch · Tax Year 2026 · Single · TX · fidelity: exact ─────────╮
 │ Total income                                       $ 148,350           │
 │ Adjusted gross income                              $ 148,350           │
-│ Deduction (standard)                              $ (15,000)           │
-│ Taxable income                                     $ 133,350           │
+│ Deduction (standard)                              $ (16,100)           │
+│ Taxable income                                     $ 132,250           │
 │                                                                        │
-│ Federal income tax                                  $ 24,370           │
-│   ordinary                                            $ 23,567         │
+│ Federal income tax                                  $ 23,857           │
+│   ordinary                                            $ 23,054         │
 │   preferential (QD + LTCG)                               $ 803         │
 │   ──────────────────────────────────────────────────────────           │
-│ Federal total                                       $ 24,370           │
+│ Federal total                                       $ 23,857           │
 │   ══════════════════════════════════════════════════════════           │
-│ TOTAL TAX BURDEN                                    $ 24,370           │
+│ TOTAL TAX BURDEN                                    $ 23,857           │
 │                                                                        │
-│   Effective rate (of AGI)                               16.43%         │
-│   Effective rate (of gross income)                      16.43%         │
+│   Effective rate (of AGI)                               16.08%         │
+│   Effective rate (of gross income)                      16.08%         │
 │   Marginal rate on next dollar (combined)               24.00%         │
 │                                                                        │
 │ Withheld + paid (projected through year end)        $ 21,400           │
-│ ▸ PROJECTED BALANCE DUE                              $ 2,970           │
+│ ▸ PROJECTED BALANCE DUE                              $ 2,457           │
 │                                                                        │
-│   ⚠  Tax data for 2026 is unverified (projected)                       │
+│   ⚠  Federal tax data for 2026 is unverified                           │
 │   ⚠  Prior-year figures missing — prior-year safe-harbor test disabled │
 ╰────────────────────────────────────────────────────────────────────────╯
 ```
@@ -309,6 +319,7 @@ at zero. Warnings collect at the bottom.
 status the profile can claim and prints them side by side, calling out the
 lowest total tax:
 
+<!-- docs: output keep='^(?!Estimates only)' -- ouch --profile single-parent estimate --compare-filing-status -->
 ```
 Filing status comparison · Tax Year 2025 · TX
 
@@ -316,16 +327,21 @@ Filing status comparison · Tax Year 2025 · TX
                                 (current)
 ────────────────────────────────────────────────────────────
 AGI                              $ 85,000           $ 85,000
-Deduction                        $ 15,000           $ 22,500
-Taxable income                   $ 70,000           $ 62,500
-Credits                           $ 2,000            $ 2,000
-Federal total                     $ 8,314            $ 5,160
+Deduction                        $ 15,750           $ 23,625
+Taxable income                   $ 69,250           $ 61,375
+Credits                           $ 2,200            $ 2,200
+Federal total                     $ 7,949            $ 4,825
 State tax                             $ 0                $ 0
-TOTAL TAX                         $ 8,314            $ 5,160
-Balance / (refund)                $ (686)          $ (3,840)
-Effective rate (AGI)                9.78%              6.07%
+TOTAL TAX                         $ 7,949            $ 4,825
+Balance / (refund)              $ (1,051)          $ (4,175)
+Effective rate (AGI)                9.35%              5.68%
 
-Lowest total tax: Head of household — $ 3,154 less than single (current).
+Lowest total tax: Head of household — $ 3,124 less than single (current).
+  · Surviving spouse not computed: requires a spouse who died in one of the two prior
+years and a dependent child — set filing_status explicitly if that applies
+
+  ⚠ Eligibility is checked only against the profile — confirm the marital-status,
+household-cost and dependency tests yourself (IRS Pub. 501).
 ```
 
 Which statuses are compared:
@@ -355,12 +371,10 @@ Walks the derivation of one trace line as a tree, with authority, rule, and
 every upstream input recursively. Passing an unknown id lists every available
 id:
 
+<!-- docs: output -- ouch --profile maya explain fed.nope -->
 ```
 ✖ no line item 'fed.nope' in this computation
-  → available: fed.adjustments, fed.agi, fed.deduction, fed.income.capital,
-    fed.income.total, fed.income.wages, fed.setax, fed.tax.ordinary,
-    fed.tax.preferential, fed.tax.total, fed.taxable, total.balance,
-    total.payments, total.tax, tx.tax
+  → available: fed.adjustments, fed.agi, fed.deduction, fed.income.capital, fed.income.total, fed.income.wages, fed.setax, fed.tax.ordinary, fed.tax.preferential, fed.tax.total, fed.taxable, total.balance, total.payments, total.tax, tx.tax
 ```
 
 Which ids exist depends on your profile — SE tax, AMT, credits, and state
@@ -375,20 +389,21 @@ Are you on track? Prints projected tax, payments to date, projected additional
 withholding, projected total payments, the April balance, and the federal
 safe-harbor analysis.
 
+<!-- docs: output lines=1-13 -- ouch --profile okonkwo withhold check -->
 ```
-Projected total tax                         $ 86,511
+Projected total tax                         $ 84,323
 Withheld to date (all jurisdictions)        $ 50,500
 Projected additional withholding            $ 15,950     (11 periods × $ 1,450)
 Projected total payments                    $ 66,450
 ────────────────────────────────────────────────────────────
-Projected balance due                       $ 20,061
+Projected balance due                       $ 17,873
 
 Safe harbor analysis (federal):
-  90% of current-year tax                   $ 51,033
+  90% of current-year tax                   $ 49,929
   110% of prior-year tax                   $ 64,790
   Projected federal payments                $ 50,750
-  Status: ✗ SHORT by $ 283
-  Estimated underpayment penalty                $ 11   (Form 2210 approximation)
+  Status: ✔ safe harbor met
+  ⚠ itemizing trails the standard deduction by $16,500
 ```
 
 The prior-year test uses 110% when prior-year AGI exceeds the high-income
@@ -421,13 +436,14 @@ bisection over the full pipeline.
 | `--periods-remaining N` | Override the auto-derived remaining pay-period count |
 | `--w4` | Also print Form W-4 line entries |
 
+<!-- docs: output lines=1-6 -- ouch --profile okonkwo withhold solve --target zero -->
 ```
 11 pay periods remain in 2026.
 
 To reach a $0 balance:
-  Federal withholding per period          $ 3,273.69
-  (currently $ 1,450.00; change of $ 1,823.69 per period, $ 20,061 total)
-  Resulting April balance due: $ 0
+  Federal withholding per period          $ 3,074.78
+  (currently $ 1,450.00; change of $ 1,624.78 per period, $ 17,873 total)
+  Resulting April refund: $ 0
 ```
 
 `--target safe-harbor` finds the minimum that avoids the underpayment penalty —
@@ -445,14 +461,15 @@ dual-earner warning appear when both spouses have W-2 wages; Step 3 mentions
 your dependent count; Step 4(a) appears when you have Schedule C income; Step
 4(c) carries the extra per-period amount.
 
+<!-- docs: output keep='Form W-4|Step|Dual-earner|^(bill|dependents)' -- ouch --profile okonkwo withhold w4 -->
 ```
 Form W-4 entries (give to ONE employer — the higher earner):
   Step 2:  ☑ check the box (multiple jobs / spouse works)
-  ⚠ Dual-earner under-withholding is the most common cause of a surprise April
-    bill; claim dependents on ONE W-4 only.
+  ⚠ Dual-earner under-withholding is the most common cause of a surprise April bill; claim
+dependents on ONE W-4 only.
   Step 3:  dependents as computed on your return (1 dependent(s))
   Step 4(a) other income: $ 28,000 (self-employment)
-  Step 4(c) extra withholding per pay period: $ 1,824
+  Step 4(c) extra withholding per pay period: $ 1,625
 ```
 
 #### `ouch withhold estimates`
@@ -464,11 +481,12 @@ Quarterly estimated-payment schedule with statutory due dates.
 | `--target` | `safe-harbor` (default, penalty-avoidance minimum) or `zero` (no April balance) |
 | `--annualized` | Use `payments.annualized_income_fractions` so the requirement follows when income is actually earned |
 
+<!-- docs: output keep='^  Q[1-4]' -- ouch --profile priya withhold estimates --annualized -->
 ```
-  Q1  due 2026-04-15        $ 2,393   ✔ paid  (paid $ 5,000)
-  Q2  due 2026-06-15        $ 3,590   ✔ paid  (paid $ 5,000)
-  Q3  due 2026-09-15        $ 5,983   due
-  Q4  due 2027-01-15       $ 11,966   due
+  Q1  due 2026-04-15        $ 2,358   ✔ paid  (paid $ 5,000)
+  Q2  due 2026-06-15        $ 3,536   ✔ paid  (paid $ 5,000)
+  Q3  due 2026-09-15        $ 5,894   due
+  Q4  due 2027-01-15       $ 11,788   due
 ```
 
 Withholding is treated as paid evenly across the year regardless of when it
@@ -532,21 +550,23 @@ fires.
 | `--metric A,B` | Result metrics to show (default `total_tax_all_jurisdictions,marginal_rate_combined`) |
 | `--cliff-threshold F` | Marginal-rate jump that flags a cliff (default `0.03`) |
 
+<!-- docs: output keep='^income|^─|^ +1[5-7]0,000' -- ouch --profile reyes scenario sweep --var income.retirement.roth_conversion --range 150000:170000:10000 --metric marginal_rate_combined -->
 ```
 income.retirement.roth_conversion     Total tax   Δ tax/Δ var     marginal_rate_comb
 ──────────────────────────────────────────────────────────────
-       140,000       103,614        28.40%                 0.2930
-       150,000       106,566        29.52%                 0.3730
-       160,000       110,206        36.40%                 0.3730   ⚠ cliff
+       150,000       106,660             —                 0.2930
+       160,000       109,520        28.60%                 0.3730
+       170,000       113,160        36.40%                 0.3730   ⚠ cliff
 ```
 
 With `--format csv`, `sweep` emits machine-readable rows instead:
 
+<!-- docs: output -- ouch --format csv --profile reyes scenario sweep --var income.retirement.roth_conversion --range 0:50000:25000 --metric total_tax_all_jurisdictions -->
 ```
 income.retirement.roth_conversion,total_tax,step_marginal,cliff,total_tax_all_jurisdictions
-0,63854,,,63854
-25000,70954,0.2840,,70954
-50000,78054,0.2840,,78054
+0,64060,,,64060
+25000,71160,0.2840,,71160
+50000,78260,0.2840,,78260
 ```
 
 ### 6.6 `ouch import`
@@ -655,6 +675,7 @@ Ranks loss positions by the tax benefit of realizing them — computed by
 | `--as-of YYYY-MM-DD` | Hypothetical sale date (default: today) |
 | `--min-benefit N` | Hide candidates below this benefit |
 
+<!-- docs: output width=120 lines=1-14 -- ouch --profile sam harvest scan --as-of 2026-12-12 -->
 ```
 Portfolio: 9 lots · 2 account(s) · as of 2026-12-12
 Harvest candidates · marginal ST 32.80% / LT 23.80% (combined, computed numerically)
@@ -665,8 +686,10 @@ Harvest candidates · marginal ST 32.80% / LT 23.80% (combined, computed numeric
     3 IEFA    L-0155     long      $ (6,100)       $ 1,722  ✖ IRA purchase in window — loss PERMANENTLY disallowed
     4 BND     L-0388     short     $ (2,955)         $ 969  ✔ clear
       ARKG L-9002: excluded — IRA lot — a loss there has no tax value
-  ⚠ VTI L-0102: gain lot crosses the long-term boundary in 40 days — waiting
-    changes the rate from short-term to long-term.
+  ⚠ VTI L-0102: gain lot crosses the long-term boundary in 40 days — waiting changes the rate from short-term to
+long-term.
+  ⚠ NVDA L-0501: gain lot crosses the long-term boundary in 55 days — waiting changes the rate from short-term to
+long-term.
 ```
 
 `scan` also reports remaining room in the 0% preferential band (gain
@@ -685,13 +708,13 @@ jurisdiction, plus the deferred cost.
 | `--discount-rate F` | `0.05` | NPV discount rate |
 | `--horizon N` | `10` | Years until the deferred gain is realized |
 
+<!-- docs: output keep='Tax effect|Before|Federal|State \(|Total tax|Deferred|Basis|Future tax|Net present' -- ouch --profile sam harvest simulate --sell L-0217 --sell L-0388 --as-of 2026-12-12 -->
 ```
   Tax effect:
                                   Before       After           Δ
-    Federal                     $ 68,532    $ 63,763   $ (4,769)
-    State (MA)                  $ 18,490    $ 17,632     $ (858)
-    Total tax                   $ 87,022    $ 81,396   $ (5,627)
-
+    Federal                     $ 69,350    $ 64,581   $ (4,769)
+    State (MA)                  $ 18,865    $ 18,007     $ (858)
+    Total tax                   $ 88,215    $ 82,589   $ (5,627)
   Deferred cost (harvesting is largely a deferral):
     Basis reduction                           $ 17,155
     Future tax at assumed 23.80%               $ 4,083
@@ -713,11 +736,11 @@ loss.
 Wash-sale exposure for every loss lot in the portfolio, at `--as-of` (default
 today).
 
+<!-- docs: output width=120 -- ouch --profile sam harvest washsale-check --as-of 2026-12-12 -->
 ```
-  ⚠ VXUS L-0431: 3.114 sh purchased 2026-11-28 in Taxable-Brokerage — $63 of the
-    loss disallowed if sold 2026-12-12
-  ⚠ IEFA L-0155: 500 sh purchased 2026-12-01 in Rollover-IRA (IRA — permanent) —
-    $6,100 of the loss disallowed if sold 2026-12-12
+  ⚠ VXUS L-0431: 3.114 sh purchased 2026-11-28 in Taxable-Brokerage — $63 of the loss disallowed if sold 2026-12-12
+  ⚠ IEFA L-0155: 500 sh purchased 2026-12-01 in Rollover-IRA (IRA — permanent) — $6,100 of the loss disallowed if sold
+2026-12-12
 ```
 
 ### 6.8 `ouch ask` / `ouch agent`
@@ -812,6 +835,7 @@ For `federal`, `NAME` is the year and `YEAR` is omitted.
 | `show [--origin]` | Every resolved setting, optionally with where it came from |
 | `path` | Print the `config.toml` path |
 
+<!-- docs: output keep='^(ai\.enabled|general\.default_profile|output\.format) ' -- ouch config show --origin -->
 ```
 ai.enabled = False    (default)
 general.default_profile = 'default'    (default)
@@ -1502,7 +1526,8 @@ itemization, and part-year allocation by residency-month ratio.
 | Area | Level | Why |
 |---|---|---|
 | QBI | approximate | Aggregation, REIT/PTP components, and multi-business netting are simplified |
-| AMT | approximate | Only the standard-deduction and SALT addbacks are modeled; ISO bargain elements and other preferences are not |
+| AMT | approximate | Only the standard-deduction (or SALT) and Schedule 1-A senior-deduction addbacks are modeled; ISO bargain elements and other preferences are not |
+| Tax Table and EIC Table | approximate | Below $100,000 of taxable income a return reads tax from the IRS Tax Table, and the earned income credit from the EIC Table, both in $50 rows; ouch computes them exactly, so it can differ from a filed return by a few dollars |
 | Part-year state | approximate | A residency-month ratio, not each state's own allocation schedule |
 | Wash sales | approximate | Exact-symbol matches only; cross-issuer "substantially identical" is a legal judgment the tool will not make |
 | §68 itemized limitation (2026) | approximate | Rate (5.4%) and thresholds from the 2026 Form 1040-ES; the Schedule A Itemized Deductions Worksheet isn't published yet. The charitable 0.5% floor is applied after the AGI-percentage limits |
@@ -1512,6 +1537,8 @@ itemization, and part-year allocation by residency-month ratio.
 | Saver's credit | approximate | Student and dependent exclusions, and recent-distribution offsets, are not modeled |
 | Annualized installments | approximate | Your income fractions, not the statutory Schedule AI factors |
 | PA state | approximate | Eight income classes modeled as a flat rate on federal AGI |
+| NY state | approximate | The tax computation for New York AGI over $107,650 (IT-201 tax computation worksheets), which recaptures the lower brackets, is not modeled, so NY tax is understated above that AGI. Itemized deductions start from the federal Schedule A |
+| CO state | approximate | The pension/annuity subtraction and the Social Security subtraction below 65 are not modeled; the state income tax addback ignores its limitations |
 | Schedule C loss | approximate | Reduces income in full; at-risk, passive-activity, hobby-loss, and §461(l) excess-business-loss limits are not modeled |
 
 The worst fidelity across all lines appears in the `estimate` header.

@@ -110,6 +110,25 @@ def test_co_2025_has_no_overtime_addback():
     assert r.state.agi == r.taxable_income
 
 
+def test_co_state_tax_addback_only_when_itemizing():
+    """Standard deduction, AGI 200,000 (no deduction addback below 300,000):
+    nothing to add back, even though ouch estimates state income tax for its
+    itemized comparison. Itemizing, the SALT deducted comes back."""
+    data = pipeline.ResolvedData(federal=loader.load_federal(2026),
+                                 state=loader.load_state("CO", 2026))
+    def run(**itemized):
+        raw = {"tax_year": 2026, "taxpayer": {"filing_status": "single", "state": "CO"},
+               "income": {"wages": {"taxpayer_w2": "200000"}},
+               "deductions": {"itemized": itemized}}
+        return pipeline.run(make_input(**raw), data, compute_marginals=False)
+    std = run()
+    assert std.deduction_mode == "standard"
+    assert std.state.agi == std.taxable_income
+    item = run(state_local_income_tax="9000", mortgage_interest="20000")
+    assert item.deduction_mode == "itemized"
+    assert item.state.agi == item.taxable_income + Money(9_000)
+
+
 def test_modification_thresholds_need_every_status():
     with pytest.raises(ValidationError, match="min_agi missing"):
         Modification.model_validate({"id": "x", "label": "x", "min_agi": {"single": 1}})

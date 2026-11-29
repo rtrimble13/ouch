@@ -8,11 +8,15 @@ from typing import Optional
 
 import typer
 
-try:  # standalone click (older typer)
-    from click.exceptions import ClickException, UsageError as ClickUsageError
-except ImportError:  # typer >= 0.16 vendors click
-    from typer._click.exceptions import (ClickException,
-                                         UsageError as ClickUsageError)
+# typer >= 0.16 bundles its own click (typer._click) and raises its classes,
+# even when standalone click is also installed; older typer uses click.
+# Catch whichever exist.
+_CLICK_ERRORS: tuple[type[Exception], ...] = ()
+for _mod in ("typer._click.exceptions", "click.exceptions"):
+    try:
+        _CLICK_ERRORS += (__import__(_mod, fromlist=["ClickException"]).ClickException,)
+    except ImportError:
+        pass
 
 import ouch
 from ouch.cli import (cmd_agent, cmd_config, cmd_data, cmd_estimate,
@@ -127,12 +131,14 @@ def main() -> None:
         sys.exit(e.exit_code)
     except typer.Abort:
         sys.exit(1)
-    except ClickUsageError as e:
-        typer.secho(f"✖ {e.format_message()}", fg="red", err=True)
-        sys.exit(2)
-    except ClickException as e:
-        typer.secho(f"✖ {e.format_message()}", fg="red", err=True)
-        sys.exit(1)
+    except _CLICK_ERRORS as e:
+        _click_error(e)
+
+
+def _click_error(e) -> None:
+    """A usage error exits 2, any other click error 1 (their exit_code)."""
+    typer.secho(f"✖ {e.format_message()}", fg="red", err=True)
+    sys.exit(e.exit_code)
 
 
 if __name__ == "__main__":

@@ -54,3 +54,15 @@ def test_safe_harbor_solver(data_federal_only):
     assert r.safe_harbor is not None
     assert r.safe_harbor.met is True
     assert r.safe_harbor.shortfall <= Money("0.01")
+
+
+@pytest.mark.parametrize("withheld, met", [("40000", True), ("1000", None)])
+def test_safe_harbor_without_prior_year(data_federal_only, withheld, met):
+    """No prior-year figures: paying 90% of this year's tax still meets the
+    harbor (it needs only the lesser of the two requirements); paying less
+    is unknown, since the prior-year test might have passed."""
+    inp = make_input(income={"wages": {"taxpayer_w2": "150000"}},
+                     payments={"withholding": {"federal_ytd": withheld,
+                                               "periods_remaining": 1}})
+    r = pipeline.run(inp, data_federal_only, compute_marginals=False)
+    assert r.safe_harbor.met is met
