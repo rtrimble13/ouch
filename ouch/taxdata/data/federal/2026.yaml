@@ -259,6 +259,8 @@ credits:
     step: 2_000
     step_rate: 0.01
     qualifying_age_max: 12
+    deemed_monthly_income_one: 250       # §21(d)(2); draft 2026 Instructions for Form 2441, "If You or Your Spouse Was a Student or Disabled"
+    deemed_monthly_income_two_plus: 500
     high_income_phasedown:       # then −1 point per $4,000 joint / $2,000 other to 20%
       agi_threshold_mfj: 150_000
       agi_threshold_other: 75_000

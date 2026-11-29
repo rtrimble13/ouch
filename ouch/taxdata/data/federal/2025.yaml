@@ -228,6 +228,8 @@ credits:
     step: 2_000
     step_rate: 0.01
     qualifying_age_max: 12
+    deemed_monthly_income_one: 250       # §21(d)(2); Instructions for Form 2441 (2025), "If You or Your Spouse Was a Student or Disabled"
+    deemed_monthly_income_two_plus: 500
   education:
     aotc:
       first_dollar: 2_000

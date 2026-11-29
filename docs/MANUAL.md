@@ -862,6 +862,7 @@ tax_year       = 2026
 | `name` | string | `""` | Never transmitted to the AI; strip it if you like |
 | `birth_date` | date | — | Drives the age-65 additional standard deduction, the 2025–2028 enhanced deduction for seniors, and dependent-care tests |
 | `blind` | bool | `false` | Additional standard deduction |
+| `student_or_disabled_months` | int 0–12 | `0` | Months you were a full-time student or not able to care for yourself. On a joint return you then count as earning at least $250 a month ($500 with two or more qualifying persons) toward the dependent care credit's earned-income limit (§21(d)(2)) |
 | `filing_status` | enum | `single` | `single`, `married_filing_jointly`, `married_filing_separately`, `head_of_household`, `qualifying_surviving_spouse` |
 | `state` | string | `""` | Two-letter code; empty means federal only |
 | `locality` | string | `""` | e.g. `NYC` |
@@ -875,6 +876,7 @@ tax_year       = 2026
 | `name` | string | |
 | `birth_date` | date | |
 | `blind` | bool | |
+| `student_or_disabled_months` | int 0–12 | As for the taxpayer. The usual case: a spouse at school with no wages, who otherwise caps the dependent care credit at $0 |
 
 Present only for married statuses — a `[spouse]` section with data alongside a
 single/HoH status is a validation error.
@@ -1535,6 +1537,7 @@ itemization, and part-year allocation by residency-month ratio.
 | Underpayment penalty | heuristic | A Form 2210 approximation |
 | EITC | approximate | Residency/SSN/age-25-65 tests for childless claimants are not modeled |
 | Saver's credit | approximate | Student and dependent exclusions, and recent-distribution offsets, are not modeled |
+| Dependent care credit | approximate | Expenses are limited to the lower-earning spouse's earned income, as Form 2441 requires. For `student_or_disabled_months`, earnings are assumed to be spread evenly over the year (the form compares deemed and actual income month by month), and if both spouses have such months they're assumed to overlap. The living-apart exception for married filing separately isn't modeled: a separate return gets no credit |
 | Annualized installments | approximate | Your income fractions, not the statutory Schedule AI factors |
 | PA state | approximate | Eight income classes modeled as a flat rate on federal AGI |
 | NY state | approximate | The tax computation for New York AGI over $107,650 (IT-201 tax computation worksheets), which recaptures the lower brackets, is not modeled, so NY tax is understated above that AGI. Itemized deductions start from the federal Schedule A |

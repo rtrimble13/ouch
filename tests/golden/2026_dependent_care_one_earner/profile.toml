@@ -1,0 +1,22 @@
+schema_version = 2
+tax_year = 2026
+
+[taxpayer]
+filing_status = "married_filing_jointly"
+state = "TX"
+
+[spouse]
+
+[[dependents]]
+name = "child1"
+birth_date = 2021-05-01
+relationship = "child"
+
+[income.wages]
+taxpayer_w2 = 125025
+
+[expenses]
+dependent_care = 4000
+
+[payments.withholding]
+federal_ytd = 12000

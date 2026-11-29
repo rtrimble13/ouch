@@ -291,6 +291,10 @@ class ChildDependentCare(_Model):
     step: Decimal                     # per this much AGI (or part)
     step_rate: Decimal                # by this much
     qualifying_age_max: int = 12
+    # §21(d)(2): earned income deemed per month for a spouse who was a
+    # full-time student or not able to care for themselves.
+    deemed_monthly_income_one: Optional[Decimal] = None
+    deemed_monthly_income_two_plus: Optional[Decimal] = None
     # 2026 onward: a second step-down to a lower floor at higher AGI.
     high_income_phasedown: Optional[CareHighIncomePhasedown] = None
 
