@@ -1,0 +1,21 @@
+schema_version = 2
+tax_year = 2026
+
+[taxpayer]
+filing_status = "single"
+state = "TX"
+
+[[dependents]]
+name = "child1"
+birth_date = 2018-05-01
+relationship = "child"
+
+[income.wages]
+taxpayer_w2 = 20025
+
+[income.business]
+schedule_c_net = -8000
+qbi_eligible_income = -8000
+
+[payments.withholding]
+federal_ytd = 500

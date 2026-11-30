@@ -90,6 +90,8 @@ AMT_28_SUBTRACT = {MFS: 2_445}                        # others $4,890
 
 QBI_THRESHOLD = {J: 403_500, MFS: 201_775}            # RP §4.26; others $201,750
 QBI_PHASE_IN_END = {J: 553_500, MFS: 276_775}         # RP §4.26; others $276,750
+QBI_MIN_DEDUCTION = D(400)   # draft 2026 Form 8995 line 16 and instructions; §199A(i)
+QBI_MIN_ACTIVE = D(1_000)    # active QBI needed for the minimum (same)
 
 TIPS_CAP, OVERTIME_CAP = 25_000, 12_500               # S1A Parts II–III (OT $25,000 MFJ)
 TIPS_OT_THRESHOLD = 150_000                           # S1A lines 23 ($300,000 MFJ)
@@ -247,6 +249,13 @@ def derive(c: Case, tables: Tables):
     if len(owners) > 1:
         log(f"- Both Schedule SEs: SE tax {m(se_tax)}; deductible half {m(half_se)}")
     biz_total = c.sched_c + c.sched_c_sp
+    # Earned income for the EIC and the additional child tax credit: W-2
+    # wages plus Schedule SE line 3 (the Schedule C profit or loss, not the
+    # 92.35% figure) less the deductible half of SE tax, all combined, so a
+    # loss nets against wages. EIC Worksheet B Part 1 lines 1a-1e and Part 4
+    # line 4b (draft 2026 Form 1040 instructions); Schedule 8812 Earned
+    # Income Worksheet lines 1a, 2b, 3, 5 and 7.
+    earned = wages + se_earned["taxpayer"] + se_earned["spouse"]
 
     # Schedule D
     cap_line7 = ZERO
@@ -364,7 +373,7 @@ def derive(c: Case, tables: Tables):
             log(f"- QBI ({owner}'s business): {m(net)} − deductible SE tax "
                 f"{m(half_of[owner])} = {m(qi)}; 20% = {m(comps[-1])}")
         comp = sum(comps, ZERO)
-        limit = D("0.20") * (ti_before - net_gain_pref - c.qual_div)
+        limit = D("0.20") * max(ZERO, ti_before - net_gain_pref - c.qual_div)  # 8995 line 13 floor
         qbi = min(comp, limit)
         log(f"  - taxable income before QBI = {m(ti_before)} (under the {m(thr)} "
             f"threshold); components {m(comp)}; income limit 20% × "
@@ -388,13 +397,20 @@ def derive(c: Case, tables: Tables):
                 f"W-2 wages/UBIA limit 0 → reduction {m(reduction)}; "
                 f"component {m(comp - reduction)}")
             comp -= reduction
-        limit = D("0.20") * (ti_before - net_gain_pref - c.qual_div)
+        limit = D("0.20") * max(ZERO, ti_before - net_gain_pref - c.qual_div)  # 8995 line 13 floor
         qbi = min(comp, limit)
         log(f"  - income limit 20% × ({m(ti_before)} − net capital gain "
             f"{m(net_gain_pref + c.qual_div)}) = {m(limit)} → **QBI deduction {m(qbi)}** (line 13b)")
     elif c.sched_c < 0:
         log(f"- QBI: a {m(c.sched_c)} business loss → deduction 0; the loss "
             "carries forward as a qualified business loss")
+    # Draft 2026 Form 8995 lines 16-17 (§199A(i)): at least $400 when active
+    # QBI (here every business, net of the deductible SE tax) is $1,000 or more.
+    active_qbi = sum((net - half_of.get(owner, ZERO) for owner, net in owners if net > 0), ZERO)
+    if active_qbi >= QBI_MIN_ACTIVE and qbi < QBI_MIN_DEDUCTION:
+        log(f"  - line 15 {m(qbi)} is under the line 16 minimum: active QBI "
+            f"{m(active_qbi)} ≥ 1,000 → **line 17 QBI deduction {m(QBI_MIN_DEDUCTION)}**")
+        qbi = QBI_MIN_DEDUCTION
     taxable = max(ZERO, ti_before - qbi)
     log(f"- **Line 15 taxable income: {m(taxable)}**")
 
@@ -510,14 +526,13 @@ def derive(c: Case, tables: Tables):
         if l16a > 0:
             l16b = D(n_ctc * ACTC_PER_CHILD)
             l17 = min(l16a, l16b)
-            earned = wages + (nese - half_se if nese else ZERO)
             l20 = max(ZERO, earned - 2_500) * D("0.15")
             actc = min(l17, l20)
             log(f"  - line 16a {m(l16a)}; 16b {m(l16b)}; 17 {m(l17)}; "
                 f"line 20 = 15% × ({m(earned)} − 2,500) = {m(l20)}")
             if l16b >= 5_100 and l20 < l17:
                 ss_med = wages * D("0.0765")
-                l25 = max(ZERO, ss_med - eic_amount(c, agi, wages, tables, None))
+                l25 = max(ZERO, ss_med - eic_amount(c, agi, earned, tables, None))
                 actc = min(l17, max(l20, l25))
                 log(f"  - Part II-B: withheld SS + Medicare {m(ss_med)} less EIC → line 25 {m(l25)}")
             log(f"  - **line 27 ACTC: {m(actc)}**")
@@ -532,7 +547,7 @@ def derive(c: Case, tables: Tables):
             f"{m(c.mtc_carry - mtc)}")
         remaining -= mtc
     nonref = care + ctc + mtc
-    eic = eic_amount(c, agi, wages, tables, log) if (wages and not biz_total) else ZERO
+    eic = eic_amount(c, agi, earned, tables, log) if earned > 0 else ZERO
     if not (nonref or eic or actc):
         log("- none")
 
@@ -921,6 +936,20 @@ CASES = [
     Case("2026_eic_phaseout_hoh", "EIC in the phase-out", HOH,
          "EIC phase-out (1 child); CTC limited by tax with the rest refundable",
          wages_tp=40_025, kids=("2015-08-01",), withholding=1_000),
+    Case("2026_eic_schedule_c_loss", "EIC and refundable CTC with a Schedule C loss", S,
+         "a business loss nets against wages in earned income (EIC Worksheet B "
+         "line 4b; Schedule 8812 Earned Income Worksheet line 3)",
+         wages_tp=20_025, sched_c=-8_000, kids=("2018-05-01",), withholding=500,
+         notes="Regression fixture (rtrimble13/ouch#18): ouch floored the loss "
+               "at zero, counting earned income as the full $20,025 of wages."),
+    Case("2026_eic_schedule_c_profit", "EIC and refundable CTC from self-employment only", HOH,
+         "earned income is the Schedule C profit less the deductible half of "
+         "SE tax (EIC Worksheet B lines 1a-1e)",
+         sched_c=10_787, kids=("2018-05-01",),
+         notes="Regression fixture (rtrimble13/ouch#18): ouch counted the whole "
+               "profit as earned income, without subtracting half the SE tax. "
+               "The profit puts earned income at $10,024.92, 8 cents from the "
+               "EIC Table row midpoint."),
     Case("2026_dependent_care_mfj", "Child and dependent care credit, 2026 schedule", J,
          "Form 2441 2026 second-tier phase-down; CTC for two children",
          wages_tp=120_000, wages_sp=40_000, spouse=True,

@@ -1,0 +1,15 @@
+schema_version = 2
+tax_year = 2026
+
+[taxpayer]
+filing_status = "head_of_household"
+state = "TX"
+
+[[dependents]]
+name = "child1"
+birth_date = 2018-05-01
+relationship = "child"
+
+[income.business]
+schedule_c_net = 10787
+qbi_eligible_income = 10787
