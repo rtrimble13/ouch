@@ -39,6 +39,21 @@ def self_employment_tax(se_net_income: Money, w2_ss_wages: Money,
     )
 
 
+def combine(parts: list[SETaxResult]) -> SETaxResult:
+    """The household's SE tax: each self-employed person files their own
+    Schedule SE (with their own wage base); the totals add. Additional
+    Medicare then works on the combined base (Form 8959 Part II)."""
+    zero = SETaxResult(ZERO, ZERO, ZERO, ZERO, ZERO)
+    total = zero
+    for p in parts:
+        total = SETaxResult(*(a + b for a, b in zip(
+            (total.se_base, total.ss_portion, total.medicare_portion,
+             total.se_tax, total.se_deduction),
+            (p.se_base, p.ss_portion, p.medicare_portion, p.se_tax,
+             p.se_deduction))))
+    return total
+
+
 def additional_medicare(medicare_wages: Money, se_base: Money,
                         status: FilingStatus, fed: FederalData) -> Money:
     am = fed.payroll.additional_medicare

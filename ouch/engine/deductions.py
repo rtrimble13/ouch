@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 
 from ouch.model.enums import DeductionMode, FilingStatus
-from ouch.model.input import TaxInput
+from ouch.model.input import TaxInput, _Business
 from ouch.model.money import Money, ZERO, maxm, minm
 from ouch.taxdata.schema import FederalData, PhasedDeduction, SaltCap
 
@@ -294,65 +294,75 @@ class QbiResult:
 
 
 def qbi_deduction(inp: TaxInput, taxable_before_qbi: Money,
-                  net_capital_gain: Money, se_deduction: Money,
-                  se_health: Money, fed: FederalData) -> QbiResult:
-    """§199A (fidelity: approximate — aggregation and REIT/PTP are v2)."""
+                  net_capital_gain: Money,
+                  businesses: list[tuple["_Business", Money, Money]],
+                  fed: FederalData) -> QbiResult:
+    """§199A (fidelity: approximate — aggregation and REIT/PTP are v2).
+
+    `businesses` is each business table with its own deductible half of SE
+    tax and SE health insurance. Each gets its own component (Form 8995-A
+    Part II: 20% of its QBI, limited above the threshold by its own W-2
+    wages and UBIA, and SSTB-reduced on its own); the components add, and
+    the taxable-income limit applies to the total. Self-employed retirement
+    contributions are household-level in the profile, so they are spread
+    over the businesses in proportion to their QBI."""
     q = fed.qbi
     status = inp.taxpayer.filing_status
-    biz = inp.income.business
 
-    qbi = Money(biz.qbi_eligible_income)
+    qbis = []
+    for b, se_ded, health in businesses:
+        gross = Money(b.qbi_eligible_income)
+        qbis.append((b, maxm(ZERO, gross - se_ded - health) if gross > ZERO else ZERO))
+    total_before_retirement = sum((x for _, x in qbis), ZERO)
+    if total_before_retirement <= ZERO:
+        return QbiResult(ZERO, ZERO)
+    retirement = Money(inp.adjustments.sep_solo401k)
+    parts = []
+    for b, x in qbis:
+        share = retirement * x.ratio(total_before_retirement) if x > ZERO else ZERO
+        parts.append((b, maxm(ZERO, x - share)))
+    qbi = sum((x for _, x in parts), ZERO)
     if qbi <= ZERO:
         return QbiResult(ZERO, ZERO)
-    # QBI is reduced by the deductions attributable to the business:
-    # ½ SE tax, SE health insurance, and self-employed retirement.
-    qbi = maxm(ZERO, qbi - se_deduction - se_health - Money(inp.adjustments.sep_solo401k))
-    if qbi <= ZERO:
-        return QbiResult(ZERO, ZERO)
 
-    tentative = qbi * q.rate
     overall_limit = maxm(ZERO, taxable_before_qbi - net_capital_gain) * q.rate
-
     threshold = Money(q.threshold[status])
     phase_range = Money(q.phase_in_range[status])
     ti = taxable_before_qbi
-    wages = Money(biz.qbi_w2_wages_paid)
-    ubia = Money(biz.qbi_ubia)
 
     def wage_cap(w: Money, u: Money) -> Money:
         return maxm(w * q.wage_limit_pct,
                     w * q.wage_ubia_alt.wage_pct + u * q.wage_ubia_alt.ubia_pct)
 
-    if ti <= threshold:
-        deduction = minm(tentative, overall_limit)
-    elif ti >= threshold + phase_range:
-        if biz.sstb and q.sstb_disallowed_above_phasein:
-            deduction = ZERO
-        else:
-            deduction = minm(tentative, wage_cap(wages, ubia), overall_limit)
-    else:
+    def component(b, x: Money) -> Money:
+        wages, ubia = Money(b.qbi_w2_wages_paid), Money(b.qbi_ubia)
+        tentative = x * q.rate
+        if ti <= threshold:
+            return tentative
+        if ti >= threshold + phase_range:
+            if b.sstb and q.sstb_disallowed_above_phasein:
+                return ZERO
+            return minm(tentative, wage_cap(wages, ubia))
         pct = (ti - threshold).ratio(phase_range)
-        if biz.sstb:
+        if b.sstb:
             keep = Decimal(1) - pct
-            qbi_s, wages_s, ubia_s = qbi * keep, wages * keep, ubia * keep
-        else:
-            qbi_s, wages_s, ubia_s = qbi, wages, ubia
-        tent_s = qbi_s * q.rate
-        cap_s = wage_cap(wages_s, ubia_s)
+            x, wages, ubia = x * keep, wages * keep, ubia * keep
+        tent_s = x * q.rate
+        cap_s = wage_cap(wages, ubia)
         if tent_s > cap_s:
             # Apply the wage limitation only to the phased-in fraction.
-            amount = tent_s - (tent_s - cap_s) * pct
-        else:
-            amount = tent_s
-        deduction = minm(amount, overall_limit)
+            return tent_s - (tent_s - cap_s) * pct
+        return tent_s
+
+    deduction = minm(sum((component(b, x) for b, x in parts), ZERO), overall_limit)
 
     # §199A(i), 2026 onward (draft 2026 Form 8995 lines 15–17): the greater
     # of the computed deduction and $400 when active QBI is at least $1,000.
     # It applies even when the taxable-income limit cuts the deduction lower.
     warnings: tuple[str, ...] = ()
     m = q.minimum_deduction
-    if (m is not None and biz.material_participation
-            and qbi >= Money(m.active_qbi_threshold)
+    active = sum((x for b, x in parts if b.material_participation), ZERO)
+    if (m is not None and active >= Money(m.active_qbi_threshold)
             and deduction < Money(m.amount)):
         deduction = Money(m.amount)
         warnings = (f"QBI deduction raised to the ${m.amount:,.0f} minimum for "

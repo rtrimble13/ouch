@@ -6,6 +6,20 @@ Changes that don't ship in the package (tests, CI, documentation) need no entry.
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-11-30
+
+Both spouses can now be self-employed (rtrimble13/ouch#17). Existing profiles compute exactly as before.
+
+### Added
+
+- **`[income.spouse_business]`**: the spouse's own Schedule C on a joint return, alongside `[income.business]` (the taxpayer's). Before, a couple had to lump two businesses into one `schedule_c_net`, which capped Social Security tax at one wage base. At $150,000 each (2025), that understated SE tax by $12,517.80: $29,870.85 instead of $42,388.65.
+  - **SE tax** is now figured on one Schedule SE per person, each against that person's own wage base and W-2.
+  - **Combined:** the half-SE-tax adjustment and Additional Medicare.
+  - **SE health insurance** is limited to its own business's profit.
+  - **QBI** is figured per business: SSTB and wage limits apply to each.
+  - **Each spouse's earned income** feeds the dependent care credit.
+- `--set` and scenario patches address the new table by its dotted path, e.g. `income.spouse_business.schedule_c_net`.
+
 ## [0.9.0] - 2026-11-29
 
 The child and dependent care credit now applies the earned-income limit the way Form 2441 does (rtrimble13/ouch#16). **Estimates change** for married couples where one spouse earns little or nothing, and for married filing separately.
