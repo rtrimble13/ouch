@@ -116,6 +116,17 @@ def _credits(credits: list[StateCredit], inp: TaxInput, ctx: FederalContext,
     return total
 
 
+def _seniors_and_blind(inp: TaxInput) -> tuple[int, int]:
+    """Filers 65 or older by year end, and filers who are blind: the
+    taxpayer, plus the spouse on a joint return."""
+    people = [inp.taxpayer]
+    if (inp.taxpayer.filing_status == FilingStatus.MARRIED_FILING_JOINTLY
+            and inp.spouse is not None):
+        people.append(inp.spouse)
+    seniors = sum(1 for p in people if inp.reaches_age_by_year_end(p.birth_date, 65))
+    return seniors, sum(1 for p in people if p.blind)
+
+
 def exemption_credits(inp: TaxInput, agi: Money, ec: ExemptionCredits) -> Money:
     """California Form 540 lines 7–10 and the AGI Limitation Worksheet:
     each credit loses `reduction_per_step` per `step` (rounded up) of AGI
@@ -124,11 +135,7 @@ def exemption_credits(inp: TaxInput, agi: Money, ec: ExemptionCredits) -> Money:
     status = inp.taxpayer.filing_status
     joint = status in (FilingStatus.MARRIED_FILING_JOINTLY,
                        FilingStatus.QUALIFYING_SURVIVING_SPOUSE)
-    people = [inp.taxpayer]
-    if status == FilingStatus.MARRIED_FILING_JOINTLY and inp.spouse is not None:
-        people.append(inp.spouse)
-    seniors = sum(1 for p in people if inp.reaches_age_by_year_end(p.birth_date, 65))
-    blind = sum(1 for p in people if p.blind)
+    seniors, blind = _seniors_and_blind(inp)
     n_filer = (2 if joint else 1) + seniors + blind
     filer = (Money(ec.personal) * (2 if joint else 1) + Money(ec.senior) * seniors
              + Money(ec.blind) * blind)
@@ -172,8 +179,12 @@ def compute_state(inp: TaxInput, ctx: FederalContext,
             state_itemized -= ctx.itemized_salt_income
         deduction = maxm(deduction, maxm(state_itemized, ZERO))
 
-    exemptions = (Money(data.personal_exemption.per_dependent) * len(inp.dependents)
-                  + Money(data.personal_exemption.per_filer))
+    pe = data.personal_exemption
+    seniors, blind = _seniors_and_blind(inp)
+    exemptions = (Money(pe.per_dependent) * len(inp.dependents)
+                  + Money(pe.per_filer)
+                  + (Money(pe.by_status[status]) if pe.by_status is not None else ZERO)
+                  + Money(pe.per_senior) * seniors + Money(pe.per_blind) * blind)
 
     taxable = maxm(ZERO, state_agi - deduction - exemptions)
 

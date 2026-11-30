@@ -561,8 +561,29 @@ class ExemptionCredits(_Model):
 
 
 class PersonalExemption(_Model):
+    """Exemptions subtracted from state income (deductions, not credits).
+    `per_filer` is one flat amount for the return; `by_status` an amount set
+    by filing status (Massachusetts Form 1 line 2a); `per_senior` and
+    `per_blind` are added for each filer 65 or older or blind (on a joint
+    return, the spouse too; Form 1 lines 2c and 2d)."""
     per_dependent: Decimal = Decimal(0)
     per_filer: Decimal = Decimal(0)
+    by_status: Optional[StatusAmount] = None
+    per_senior: Decimal = Decimal(0)
+    per_blind: Decimal = Decimal(0)
+
+    @field_validator("by_status")
+    @classmethod
+    def _all_statuses(cls, v):
+        return v if v is None else _require_all_statuses(v, "personal_exemption.by_status")
+
+
+class UnmodeledGainsTax(_Model):
+    """A state tax on capital gains that ouch doesn't compute (Washington's
+    capital gains excise). Results warn when long-term gains exceed its
+    standard deduction, rather than showing nothing."""
+    name: str
+    standard_deduction: Decimal = Field(ge=0)
 
 
 class StateData(_Model):
@@ -581,6 +602,7 @@ class StateData(_Model):
     supplemental_withholding_rate: Optional[Decimal] = None
     reciprocity_states: list[str] = []
     credit_for_taxes_paid_other_states: bool = False
+    unmodeled_gains_tax: Optional[UnmodeledGainsTax] = None
 
     @field_validator("brackets")
     @classmethod

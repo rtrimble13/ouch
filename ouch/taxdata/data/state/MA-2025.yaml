@@ -1,24 +1,63 @@
-# Massachusetts — 2025. UNVERIFIED placeholder. Flat 5%; the 4% millionaire
-# surtax and the 8.5% short-term gains rate are not modeled in v1
-# (fidelity: approximate).
-# Not yet checked against the DOR's own publications (mass.gov refuses automated requests;
-# rtrimble13/ouch#28). Treat every figure here as a placeholder.
+# Massachusetts — 2025. 5% on taxable income, plus the 4% surtax on taxable
+# income over $1,083,150 (the same threshold on a joint return), modeled as a
+# second bracket. Exemptions per 2025 Form 1 line 2.
+# Approximations (fidelity: approximate):
+# - Starts from federal AGI, less Social Security and US obligation interest.
+#   Massachusetts AGI has its own rules (Schedule Y deductions such as the
+#   $2,000-per-person Social Security/Medicare/retirement deduction and the
+#   rent deduction aren't modeled).
+# - All income at 5%: the 8.5% rate on short-term gains and 12% on
+#   collectibles aren't modeled.
+# - No Tax Status and the Limited Income Credit (low incomes) and the
+#   medical/dental and adoption exemptions aren't modeled.
+# - Massachusetts has no qualifying-surviving-spouse status; ouch uses the
+#   head of household exemption for it.
 meta:
   jurisdiction: MA
   year: 2025
   schema_version: 3
-  verified: false
-  source: ["MA DOR — Part B income tax rate"]
-  notes: "4% surtax above $1M and 8.5% ST-gain rate not modeled."
+  verified: true
+  source:
+    - "MA DOR 2025 Form 1 Instructions: line 2a personal exemptions $4,400 single/MFS, $6,800 HoH, $8,800 MFJ; 2b $1,000 per dependent; 2c $700 age 65 or over before January 1, 2026; 2d $2,200 blindness; Line 28: 4% surtax on taxable income exceeding $1,083,150; No Tax Status and Limited Income Credit thresholds"
+    - "MA DOR 'Tax rates' page (mass.gov/info-details/tax-rates, updated December 30, 2025): personal income 5.00%; tax year 2025 surtax 4% over $1,083,150; short-term capital gains 8.5%; collectibles 12%"
+    - "MA DOR 2025 Form 1 Instructions, line 3: Massachusetts does not adopt the federal tip (IRC §224) or overtime (IRC §225) deductions (below federal AGI, so no adjustment needed here)"
+  notes: "Rates, surtax threshold and exemptions checked against the DOR's 2025 Form 1 instructions and rates page. Not modeled: 8.5% short-term and 12% collectibles rates, No Tax Status, Limited Income Credit, Schedule Y deductions."
 
-regime: flat
+regime: progressive
 starting_point: federal_agi
-rate: 0.05
+
+brackets:
+  single:
+    - {up_to: 1_083_150, rate: 0.05}
+    - {up_to: null, rate: 0.09}
+  married_filing_jointly:
+    - {up_to: 1_083_150, rate: 0.05}
+    - {up_to: null, rate: 0.09}
+  married_filing_separately:
+    - {up_to: 1_083_150, rate: 0.05}
+    - {up_to: null, rate: 0.09}
+  head_of_household:
+    - {up_to: 1_083_150, rate: 0.05}
+    - {up_to: null, rate: 0.09}
+  qualifying_surviving_spouse:
+    - {up_to: 1_083_150, rate: 0.05}
+    - {up_to: null, rate: 0.09}
 
 modifications:
   subtractions:
     - {id: social_security, label: "Social Security", source_field: taxable_social_security}
     - {id: us_treasury_interest, label: "US obligation interest", source_field: treasury_interest}
+
+personal_exemption:
+  by_status:
+    single: 4_400
+    married_filing_jointly: 8_800
+    married_filing_separately: 4_400
+    head_of_household: 6_800
+    qualifying_surviving_spouse: 6_800   # no MA status; head of household assumed
+  per_dependent: 1_000
+  per_senior: 700
+  per_blind: 2_200
 
 itemized:
   allowed: false

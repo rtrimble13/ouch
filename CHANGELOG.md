@@ -6,6 +6,25 @@ Changes that don't ship in the package (tests, CI, documentation) need no entry.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-11-30
+
+State tax data checked against the revenue departments' own publications (rtrimble13/ouch#28). **Estimates change** for Massachusetts and for California in 2026.
+
+### Changed
+
+- **Massachusetts:**
+  - **Exemptions:** the personal exemption ($4,400 single or MFS, $6,800 head of household, $8,800 joint), $1,000 per dependent, and the 65-or-over and blindness exemptions. Before, MA taxed federal AGI with no exemptions. Example: single with $100,000 of wages, MA tax is now $4,780 (was $5,000).
+  - **The 4% surtax** on taxable income over $1,083,150 (2025) or $1,107,750 (2026). The threshold is the same on a joint return.
+  - **MA 2025 is now `verified: true`**, from the DOR's 2025 Form 1 instructions and its rates page.
+  - **MA 2026 stays unverified.** Its exemptions come from the draft 2026 Form 1, which shows a $1,700 age-65 exemption that the DOR's exemptions page (still $700) doesn't confirm.
+  - Still not modeled, and disclosed: the 8.5% short-term and 12% collectibles rates, No Tax Status, the Limited Income Credit, and the Schedule Y deductions.
+- **California 2026** now uses FTB's published 2026 figures (*Tax News*, October 2026): rate schedules, standard deduction ($5,900 / $11,800), and the personal ($158) and dependent ($491) exemption credits. They replace the 2025 figures carried forward from the 2026 Form 540-ES. The blind credit and the credit phase-out thresholds stay at 2025 values until FTB publishes the rest, so the file stays unverified.
+- **Washington** is `verified: true`: the WA DOR confirms there is no individual income tax. A new `unmodeled_gains_tax` data field makes results **warn** when long-term gains exceed the capital gains excise's standard deduction ($278,000 for 2025, $290,000 for 2026), since that tax isn't computed.
+
+### Added
+
+- State data: `personal_exemption.by_status`, `per_senior` and `per_blind`, and `unmodeled_gains_tax`.
+
 ## [0.10.1] - 2026-11-30
 
 ### Changed

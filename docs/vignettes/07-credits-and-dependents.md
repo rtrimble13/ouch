@@ -179,7 +179,7 @@ fed.tax.total · $ -4,096 · Federal total tax
   income tax + AMT + SE tax + Additional Medicare + NIIT − credits
 ca.agi · $ 49,800 · CA AGI
   federal_agi + additions − subtractions
-ca.taxable · $ 38,388 · CA taxable income
+ca.taxable · $ 38,000 · CA taxable income
   state AGI less deduction and exemptions
 ca.tax · $ 0 · CA income tax
   progressive rate schedule less credits
@@ -338,7 +338,7 @@ income.wages.taxpayer_w2     Total tax   Δ tax/Δ var     marginal_rate_comb
         50,000        -4,517        21.06%                 0.2106
         60,000        -2,700        18.17%                 0.0540
         70,000        -1,366        13.34%                 0.1200
-        80,000           174        15.40%                 0.1600
+        80,000            78        14.44%                 0.1600
 
 ⚠ Cliff detected at income.wages.taxpayer_w2 ≈ 40,000: marginal rate jumps to 21.1% — a
 threshold or phase-out sits between the neighboring steps

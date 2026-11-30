@@ -1,24 +1,66 @@
-# Massachusetts — 2026. PROJECTED placeholder carried from 2025. UNVERIFIED placeholder. Flat 5%; the 4% millionaire
-# surtax and the 8.5% short-term gains rate are not modeled in v1
-# (fidelity: approximate).
-# Not yet checked against the DOR's own publications (mass.gov refuses automated requests;
-# rtrimble13/ouch#28). Treat every figure here as a placeholder.
+# Massachusetts — 2026. 5%, plus the 4% surtax on taxable income over
+# $1,107,750. Exemptions from the DRAFT 2026 Form 1 (dated September 25,
+# 2026). It shows the age-65 exemption as $1,700, but the DOR's exemptions
+# page (updated October 30, 2026) still says $700. Re-check both against
+# the final 2026 Form 1.
+# Approximations (fidelity: approximate):
+# - Starts from federal AGI, less Social Security and US obligation interest.
+#   Massachusetts AGI has its own rules (Schedule Y deductions such as the
+#   $2,000-per-person Social Security/Medicare/retirement deduction and the
+#   rent deduction aren't modeled).
+# - All income at 5%: the 8.5% rate on short-term gains and 12% on
+#   collectibles aren't modeled.
+# - No Tax Status and the Limited Income Credit (low incomes) and the
+#   medical/dental and adoption exemptions aren't modeled.
+# - Massachusetts has no qualifying-surviving-spouse status; ouch uses the
+#   head of household exemption for it.
 meta:
   jurisdiction: MA
   year: 2026
   schema_version: 3
   verified: false
-  source: ["MA DOR — Part B income tax rate"]
-  notes: "4% surtax above $1M and 8.5% ST-gain rate not modeled."
+  source:
+    - "MA DOR 2026 Form 1-ES: 'The surtax threshold for tax year 2026 is $1,107,750'; worksheet line 1 taxable 5% income × .05, line 3 income over the surtax threshold × .04"
+    - "MA DOR 'Tax rates' page (updated December 30, 2025): tax year 2026 surtax 4% over $1,107,750; personal income 5.00%"
+    - "MA DOR DRAFT 2026 Form 1 (draft as of September 25, 2026): line 2a $4,400 single/MFS, $6,800 HoH, $8,800 MFJ; 2b × $1,000; 2c age 65 or over before 2027 × $1,700; 2d blindness × $2,200; line 22 × .05"
+    - "MA DOR 'Personal Income Tax Exemptions' page (updated October 30, 2026): personal exemptions $4,400 / $4,400 / $6,800 / $8,800; dependents $1,000; blindness $2,200; age 65 $700 (conflicts with the draft Form 1)"
+  notes: "Unverified: exemptions come from a draft 2026 Form 1, whose $1,700 age-65 exemption the DOR's exemptions page doesn't confirm. Same approximations as 2025."
 
-regime: flat
+regime: progressive
 starting_point: federal_agi
-rate: 0.05
+
+brackets:
+  single:
+    - {up_to: 1_107_750, rate: 0.05}
+    - {up_to: null, rate: 0.09}
+  married_filing_jointly:
+    - {up_to: 1_107_750, rate: 0.05}
+    - {up_to: null, rate: 0.09}
+  married_filing_separately:
+    - {up_to: 1_107_750, rate: 0.05}
+    - {up_to: null, rate: 0.09}
+  head_of_household:
+    - {up_to: 1_107_750, rate: 0.05}
+    - {up_to: null, rate: 0.09}
+  qualifying_surviving_spouse:
+    - {up_to: 1_107_750, rate: 0.05}
+    - {up_to: null, rate: 0.09}
 
 modifications:
   subtractions:
     - {id: social_security, label: "Social Security", source_field: taxable_social_security}
     - {id: us_treasury_interest, label: "US obligation interest", source_field: treasury_interest}
+
+personal_exemption:
+  by_status:
+    single: 4_400
+    married_filing_jointly: 8_800
+    married_filing_separately: 4_400
+    head_of_household: 6_800
+    qualifying_surviving_spouse: 6_800   # no MA status; head of household assumed
+  per_dependent: 1_000
+  per_senior: 1_700
+  per_blind: 2_200
 
 itemized:
   allowed: false
