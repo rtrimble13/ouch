@@ -163,9 +163,10 @@ def _render_w4(console, inp, extra_per_period: Money) -> None:
     if n_children:
         console.print(f"  Step 3:  dependents as computed on your return "
                       f"({n_children} dependent(s))")
-    if inp.income.business.schedule_c_net > 0:
+    self_employment = sum(max(b.schedule_c_net, 0) for _, b in inp.businesses())
+    if self_employment > 0:
         console.print(f"  Step 4(a) other income: "
-                      f"$ {inp.income.business.schedule_c_net:,.0f} (self-employment)")
+                      f"$ {self_employment:,.0f} (self-employment)")
     console.print(f"  Step 4(c) extra withholding per pay period: "
                   f"{max(extra_per_period, ZERO).round_dollar().fmt()}")
     console.print("  ouch does not fill out or submit a W-4; enter these with "

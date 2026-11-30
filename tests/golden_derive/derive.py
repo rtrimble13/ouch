@@ -155,6 +155,7 @@ class Case:
     wages_tp: D = ZERO
     wages_sp: D = ZERO
     sched_c: D = ZERO
+    sched_c_sp: D = ZERO     # the spouse's own Schedule C (income.spouse_business)
     c_owner: str = "taxpayer"
     interest: D = ZERO
     ord_div: D = ZERO
@@ -216,25 +217,36 @@ def derive(c: Case, tables: Tables):
     if c.ord_div:
         log(f"- Line 3a qualified dividends {m(c.qual_div)}; line 3b ordinary dividends {m(c.ord_div)}")
 
-    # Schedule SE
+    # Schedule SE: one per self-employed person, each with their own wage base
     se_tax = half_se = nese = ZERO
-    if c.sched_c > 0:
-        owner_w2 = c.wages_sp if c.c_owner == "spouse" else c.wages_tp
-        nese = c.sched_c * SE_FACTOR
-        ss_room = max(ZERO, D(SS_WAGE_BASE) - owner_w2)
-        ss_base = min(nese, ss_room)
-        ss = ss_base * SS_RATE
-        med = nese * MED_RATE
-        se_tax = ss + med
-        half_se = se_tax / 2
-        log(f"- Schedule SE ({c.c_owner}): net earnings 92.35% × {m(c.sched_c)} = {m(nese)}")
-        log(f"  - Social Security part: room under the $184,500 wage base = "
-            f"184,500 − {c.c_owner}'s W-2 {m(owner_w2)} = {m(ss_room)}; "
-            f"12.4% × {m(ss_base)} = {m(ss)}")
-        log(f"  - Medicare part: 2.9% × {m(nese)} = {m(med)}")
-        log(f"  - SE tax {m(se_tax)}; deductible half (Schedule 1 line 15) {m(half_se)}")
-    elif c.sched_c < 0:
-        log(f"- Schedule C loss {m(c.sched_c)}: no SE tax (net earnings below $400)")
+    se_earned = {"taxpayer": ZERO, "spouse": ZERO}
+    half_of = {}
+    owners = [(c.c_owner, c.sched_c)] + ([("spouse", c.sched_c_sp)] if c.sched_c_sp else [])
+    for owner, net in owners:
+        if net > 0:
+            owner_w2 = c.wages_sp if owner == "spouse" else c.wages_tp
+            p_nese = net * SE_FACTOR
+            ss_room = max(ZERO, D(SS_WAGE_BASE) - owner_w2)
+            ss_base = min(p_nese, ss_room)
+            ss = ss_base * SS_RATE
+            med = p_nese * MED_RATE
+            p_tax = ss + med
+            p_half = p_tax / 2
+            log(f"- Schedule SE ({owner}): net earnings 92.35% × {m(net)} = {m(p_nese)}")
+            log(f"  - Social Security part: room under the $184,500 wage base = "
+                f"184,500 − {owner}'s W-2 {m(owner_w2)} = {m(ss_room)}; "
+                f"12.4% × {m(ss_base)} = {m(ss)}")
+            log(f"  - Medicare part: 2.9% × {m(p_nese)} = {m(med)}")
+            log(f"  - SE tax {m(p_tax)}; deductible half (Schedule 1 line 15) {m(p_half)}")
+            nese += p_nese; se_tax += p_tax; half_se += p_half
+            half_of[owner] = p_half
+            se_earned[owner] += net - p_half
+        elif net < 0:
+            log(f"- Schedule C loss {m(net)}: no SE tax (net earnings below $400)")
+            se_earned[owner] += net
+    if len(owners) > 1:
+        log(f"- Both Schedule SEs: SE tax {m(se_tax)}; deductible half {m(half_se)}")
+    biz_total = c.sched_c + c.sched_c_sp
 
     # Schedule D
     cap_line7 = ZERO
@@ -254,13 +266,13 @@ def derive(c: Case, tables: Tables):
             cap_line7 = l16
             net_gain_pref = max(ZERO, min(l15, l16))
         log(f"- Line 7a capital gain or (loss): {m(cap_line7)}")
-    if c.sched_c:
-        log(f"- Schedule 1 line 3 business income: {m(c.sched_c)}")
+    if biz_total:
+        log(f"- Schedule 1 line 3 business income: {m(biz_total)}")
     if c.pension:
         log(f"- Line 5b pensions: {m(c.pension)}")
     if c.ira:
         log(f"- Line 4b IRA distributions: {m(c.ira)}")
-    total_income = (wages + c.interest + c.ord_div + cap_line7 + c.sched_c
+    total_income = (wages + c.interest + c.ord_div + cap_line7 + biz_total
                     + c.pension + c.ira)
     log(f"- **Line 9 total income: {m(total_income)}**")
     agi = total_income - half_se
@@ -342,7 +354,23 @@ def derive(c: Case, tables: Tables):
     # QBI
     qbi = ZERO
     ti_before = agi - ded - line_12f - senior
-    if c.sched_c > 0:
+    if c.sched_c > 0 and c.sched_c_sp > 0:
+        thr = D(QBI_THRESHOLD.get(st, 201_750))
+        assert ti_before <= thr, "two businesses: below the threshold only"
+        comps = []
+        for owner, net in owners:
+            qi = net - half_of[owner]
+            comps.append(D("0.20") * qi)
+            log(f"- QBI ({owner}'s business): {m(net)} − deductible SE tax "
+                f"{m(half_of[owner])} = {m(qi)}; 20% = {m(comps[-1])}")
+        comp = sum(comps, ZERO)
+        limit = D("0.20") * (ti_before - net_gain_pref - c.qual_div)
+        qbi = min(comp, limit)
+        log(f"  - taxable income before QBI = {m(ti_before)} (under the {m(thr)} "
+            f"threshold); components {m(comp)}; income limit 20% × "
+            f"({m(ti_before)} − net capital gain {m(net_gain_pref + c.qual_div)}) = "
+            f"{m(limit)} → **QBI deduction {m(qbi)}** (line 13b)")
+    elif c.sched_c > 0:
         qbi_income = c.sched_c - half_se
         comp = D("0.20") * qbi_income
         thr = D(QBI_THRESHOLD.get(st, 201_750))
@@ -455,7 +483,8 @@ def derive(c: Case, tables: Tables):
     if c.care:
         n_care = sum(a < 13 for a in kids_ages)
         cap = D(3_000 if n_care == 1 else 6_000)
-        earned_min = min(c.wages_tp, c.wages_sp) if joint else c.wages_tp
+        earned_min = (min(c.wages_tp + se_earned["taxpayer"], c.wages_sp + se_earned["spouse"])
+                      if joint else c.wages_tp + se_earned["taxpayer"])
         base_c = min(c.care, cap, earned_min)
         rate = care_rate(agi, st)
         care = min(base_c * rate, remaining)
@@ -481,7 +510,7 @@ def derive(c: Case, tables: Tables):
         if l16a > 0:
             l16b = D(n_ctc * ACTC_PER_CHILD)
             l17 = min(l16a, l16b)
-            earned = wages + (nese - half_se if c.sched_c > 0 else ZERO)
+            earned = wages + (nese - half_se if nese else ZERO)
             l20 = max(ZERO, earned - 2_500) * D("0.15")
             actc = min(l17, l20)
             log(f"  - line 16a {m(l16a)}; 16b {m(l16b)}; 17 {m(l17)}; "
@@ -503,7 +532,7 @@ def derive(c: Case, tables: Tables):
             f"{m(c.mtc_carry - mtc)}")
         remaining -= mtc
     nonref = care + ctc + mtc
-    eic = eic_amount(c, agi, wages, tables, log) if (wages and not c.sched_c) else ZERO
+    eic = eic_amount(c, agi, wages, tables, log) if (wages and not biz_total) else ZERO
     if not (nonref or eic or actc):
         log("- none")
 
@@ -750,6 +779,10 @@ def toml_profile(c: Case) -> str:
             out.append(f'owner = "{c.c_owner}"')
         out += [f"schedule_c_net = {fmt(c.sched_c)}",
                 f"qbi_eligible_income = {fmt(c.sched_c)}"]
+    if c.sched_c_sp:
+        out += ["", "[income.spouse_business]",
+                f"schedule_c_net = {fmt(c.sched_c_sp)}",
+                f"qbi_eligible_income = {fmt(c.sched_c_sp)}"]
     sec("income.retirement", [("pension", c.pension), ("ira_distributions", c.ira)])
     sec("deductions.itemized", [("state_local_income_tax", c.salt_income),
                                 ("real_estate_tax", c.salt_property),
@@ -839,6 +872,13 @@ CASES = [
          "SE wage base coordinated with the owning spouse's own W-2",
          wages_tp=180_000, wages_sp=20_000, spouse=True, sched_c=60_000,
          c_owner="spouse", withholding=40_000),
+    Case("2026_se_both_spouses", "Both spouses self-employed", J,
+         "two Schedule SEs, each with its own Social Security wage base; QBI "
+         "per business; Additional Medicare on the combined SE income",
+         spouse=True, sched_c=150_000, sched_c_sp=150_000, withholding=60_000,
+         notes="Regression fixture (rtrimble13/ouch#17): ouch could hold only one "
+               "business, so two had to be lumped into one Schedule C with one "
+               "wage base."),
     Case("2026_addl_medicare_two_earners", "Additional Medicare: joint over $250,000", J,
          "two earners each under $200,000, joint wages over $250,000",
          wages_tp=150_000, wages_sp=140_000, spouse=True, withholding=45_000),

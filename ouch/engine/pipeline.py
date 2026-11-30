@@ -124,7 +124,6 @@ def _compute_federal(inp: TaxInput, fed: FederalData,
     # 1. Classify and aggregate income by rate group -------------------------
     w = inp.income.wages
     inv = inp.income.investment
-    biz = inp.income.business
     ret = inp.income.retirement
     oth = inp.income.other
 
@@ -134,14 +133,17 @@ def _compute_federal(inp: TaxInput, fed: FederalData,
     # Each person's box 3 defaults to their own box 1 when not supplied.
     taxpayer_ss_wages = Money(w.taxpayer_ss_wages or w.taxpayer_w2)
     spouse_ss_wages = Money(w.spouse_ss_wages or w.spouse_w2)
-    owner_ss_wages = (spouse_ss_wages if biz.owner == "spouse"
-                      else taxpayer_ss_wages)
+    ss_wages_of = {"taxpayer": taxpayer_ss_wages, "spouse": spouse_ss_wages}
     # Medicare wages (box 5) are uncapped — never substitute capped box 3.
     # Each person's box 5 defaults to their own box 1 when not supplied.
     medicare_wages = (
         Money(w.taxpayer_medicare_wages or w.taxpayer_w2)
         + Money(w.spouse_medicare_wages or w.spouse_w2))
-    se_net = Money(biz.schedule_c_net)
+    # Each self-employed person's own Schedule C and Schedule SE: the
+    # taxpayer's (or `owner`'s) in income.business, the spouse's in
+    # income.spouse_business.
+    businesses = inp.businesses()
+    se_net = sum((Money(b.schedule_c_net) for _, b in businesses), ZERO)
 
     netting = net_capital(
         Money(inv.short_term_gains), Money(inv.long_term_gains),
@@ -173,17 +175,26 @@ def _compute_federal(inp: TaxInput, fed: FederalData,
             "(character preserved)")
 
     # 2. Self-employment tax → SE deduction ----------------------------------
-    se = setax.self_employment_tax(se_net, owner_ss_wages, fed)
+    se_parts = [(owner, b, setax.self_employment_tax(
+                    Money(b.schedule_c_net), ss_wages_of[owner], fed))
+                for owner, b in businesses]
+    se = setax.combine([r for _, _, r in se_parts])
+    owners = sorted({owner for owner, _, _ in se_parts}) or [inp.income.business.owner]
+    whose = (f"the {owners[0]}'s own" if len(owners) == 1
+             else "each owner's own")
     tb.add("fed.setax", "Self-employment tax", se.se_tax, jurisdiction="federal",
            rule="92.35% of SE net income; SS portion limited to the wage base "
-                f"remaining after the {biz.owner}'s own W-2 social security "
+                f"remaining after {whose} W-2 social security "
                 "wages (the wage base is per person)",
            form_ref="Schedule SE", authority="IRC §1401",
            inputs=(f"{data_ref}",))
 
     # 3. Above-the-line adjustments (incl. ½ SE tax, SE health) --------------
     adj = inp.adjustments
-    se_health = minm(Money(biz.se_health_premiums), maxm(se_net, ZERO))
+    # SE health insurance: each plan limited to its own business's profit.
+    health_of = [minm(Money(b.se_health_premiums), maxm(Money(b.schedule_c_net), ZERO))
+                 for _, b, _ in se_parts]
+    se_health = sum(health_of, ZERO)
     adjustments_total = (se.se_deduction + se_health + Money(adj.traditional_ira)
                          + Money(adj.hsa) + Money(adj.student_loan_interest)
                          + Money(adj.educator_expenses) + Money(adj.sep_solo401k)
@@ -301,7 +312,9 @@ def _compute_federal(inp: TaxInput, fed: FederalData,
         # Form 8995 line 11: taxable income before QBI is AGI less lines 12
         # (12e and 12f) and the Schedule 1-A deductions.
         return qbi_deduction(inp, maxm(ZERO, agi - line_12 - schedule_1a),
-                             pref_income, se.se_deduction, se_health, fed)
+                             pref_income,
+                             [(b, r.se_deduction, h) for (_, b, r), h
+                              in zip(se_parts, health_of)], fed)
 
     # 6. Deduction: standard vs. itemized ------------------------------------
     std = standard_deduction(inp, fed)
@@ -523,11 +536,12 @@ def _compute_federal(inp: TaxInput, fed: FederalData,
     # Each person's earned income for the dependent care limit (Form 2441
     # lines 4–5): their W-2 box 1, plus Schedule SE line 3 less the deductible
     # half of SE tax for whoever owns the business (a loss reduces it).
-    se_earned = se_net - se.se_deduction
-    owner_is_spouse = biz.owner == "spouse"
+    se_earned = {"taxpayer": ZERO, "spouse": ZERO}
+    for owner, b, r in se_parts:
+        se_earned[owner] += Money(b.schedule_c_net) - r.se_deduction
     earned_by_person = (
-        Money(inp.income.wages.taxpayer_w2) + (ZERO if owner_is_spouse else se_earned),
-        Money(inp.income.wages.spouse_w2) + (se_earned if owner_is_spouse else ZERO))
+        Money(inp.income.wages.taxpayer_w2) + se_earned["taxpayer"],
+        Money(inp.income.wages.spouse_w2) + se_earned["spouse"])
     credits = compute_credits(inp, agi, income_tax_liability, earned_income,
                               eitc_investment_income, fed, earned_by_person)
     if credits.nonrefundable_used > income_tax_liability:

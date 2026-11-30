@@ -99,10 +99,10 @@ class InvestmentIncome(_Frozen):
         return self
 
 
-class BusinessIncome(_Frozen):
-    # Whose Schedule C / SE: the Social Security wage base is per person
-    # (IRC §1402(b)), so SE tax is coordinated against the owner's own W-2.
-    owner: Literal["taxpayer", "spouse"] = "taxpayer"
+class _Business(_Frozen):
+    """One person's self-employment: their Schedule C (or the sum of their
+    Schedule Cs, since Schedule SE combines all of one person's
+    businesses)."""
     schedule_c_net: Decimal = AnyAmt
     se_health_premiums: Decimal = NonNeg
     qbi_eligible_income: Decimal = AnyAmt
@@ -113,6 +113,23 @@ class BusinessIncome(_Frozen):
     # materially participate in counts toward the 2026 minimum QBI
     # deduction; passive income doesn't.
     material_participation: bool = True
+
+    def is_empty(self) -> bool:
+        return not (self.schedule_c_net or self.se_health_premiums
+                    or self.qbi_eligible_income or self.qbi_w2_wages_paid
+                    or self.qbi_ubia)
+
+
+class BusinessIncome(_Business):
+    # Whose Schedule C / SE: the Social Security wage base is per person
+    # (IRC §1402(b)), so SE tax is coordinated against the owner's own W-2.
+    owner: Literal["taxpayer", "spouse"] = "taxpayer"
+
+
+class SpouseBusinessIncome(_Business):
+    """The spouse's own self-employment on a joint return, when both spouses
+    are self-employed. Kept as its own table (not an array) so `--set` and
+    scenario paths can address it."""
 
 
 class RetirementIncome(_Frozen):
@@ -134,6 +151,7 @@ class Income(_Frozen):
     wages: WagesIncome = WagesIncome()
     investment: InvestmentIncome = InvestmentIncome()
     business: BusinessIncome = BusinessIncome()
+    spouse_business: SpouseBusinessIncome = SpouseBusinessIncome()
     retirement: RetirementIncome = RetirementIncome()
     other: OtherIncome = OtherIncome()
 
@@ -270,6 +288,18 @@ class TaxInput(_Frozen):
                 "married_filing_jointly — a separate or unmarried return "
                 "carries only its own filer's business"
             )
+        if not self.income.spouse_business.is_empty():
+            if self.taxpayer.filing_status != FilingStatus.MARRIED_FILING_JOINTLY:
+                raise ValueError(
+                    "income.spouse_business is set but filing status is not "
+                    "married_filing_jointly — a separate or unmarried return "
+                    "carries only its own filer's business")
+            if self.income.business.owner == "spouse":
+                raise ValueError(
+                    "income.business.owner is 'spouse' and income.spouse_business "
+                    "is set too — put the spouse's business in "
+                    "[income.spouse_business] and the taxpayer's in "
+                    "[income.business] (owner = \"taxpayer\")")
         w = self.income.wages
         for who, box1, tips, overtime in (
                 ("taxpayer", w.taxpayer_w2, w.taxpayer_qualified_tips,
@@ -297,6 +327,16 @@ class TaxInput(_Frozen):
         """sha256 of the canonicalized input (spec §7.5)."""
         canon = self.model_dump_json()
         return "sha256:" + hashlib.sha256(canon.encode()).hexdigest()
+
+    def businesses(self) -> list[tuple[str, "_Business"]]:
+        """Each self-employed person's business table with its owner:
+        income.business (its `owner`), then income.spouse_business."""
+        out: list[tuple[str, _Business]] = []
+        if not self.income.business.is_empty():
+            out.append((self.income.business.owner, self.income.business))
+        if not self.income.spouse_business.is_empty():
+            out.append(("spouse", self.income.spouse_business))
+        return out
 
     def reaches_age_by_year_end(self, birth_date: Optional[date],
                                 age: int) -> bool:

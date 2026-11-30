@@ -1,0 +1,22 @@
+{
+  "total_income": "300000.00",
+  "agi": "278805.68",
+  "deduction_taken": "32200.00",
+  "deduction_mode": "standard",
+  "qbi_deduction": "49321.14",
+  "schedule_1a_deduction": "0.00",
+  "nonitemizer_charitable_deduction": "0.00",
+  "taxable_income": "197284.54",
+  "tax_ordinary": "32826.60",
+  "tax_preferential": "0.00",
+  "amt_additional": "0.00",
+  "se_tax": "42388.65",
+  "additional_medicare": "243.45",
+  "niit": "0.00",
+  "credits_nonrefundable": "0.00",
+  "credits_refundable": "0.00",
+  "federal_total_tax": "75458.70",
+  "total_tax_all_jurisdictions": "75458.70",
+  "total_payments": "60000.00",
+  "balance_due_or_refund": "15458.70"
+}

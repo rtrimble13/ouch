@@ -941,6 +941,43 @@ Each person's tips plus overtime can't exceed their box 1 wages: both are alread
 | `sstb` | Specified service trade or business |
 | `material_participation` | Default `true`. Whether you materially participate (§469(h)). From 2026, QBI of at least $1,000 from a business you materially participate in gets a QBI deduction of at least $400, even where the usual limits give less. Set `false` for passive income, which doesn't qualify |
 
+If you have more than one Schedule C, put their totals in one table: Schedule
+SE combines all of one person's businesses.
+
+### `[income.spouse_business]`
+
+The spouse's own self-employment, when both spouses are self-employed on a
+joint return. It takes the same keys as `[income.business]` except `owner`;
+`[income.business]` is then the taxpayer's.
+
+```toml
+[income.business]          # the taxpayer's
+schedule_c_net      = 150000
+qbi_eligible_income = 150000
+
+[income.spouse_business]   # the spouse's
+schedule_c_net      = 150000
+qbi_eligible_income = 150000
+```
+
+What's per person and what's combined:
+
+- **SE tax:** one Schedule SE each, with its own Social Security wage base,
+  coordinated against that person's own W-2. Lumping two businesses into one
+  `schedule_c_net` would cap them at a single wage base: $12,518 too little
+  SE tax at $150,000 each in 2025.
+- **Combined:** the half-SE-tax adjustment and Additional Medicare (Form 8959
+  Part II).
+- **SE health insurance:** limited to the profit of the business whose plan
+  it is.
+- **QBI:** figured per business, then the taxable-income limit applies to the
+  total.
+- **Earned income:** each spouse's own, for the dependent care credit.
+
+Requires `married_filing_jointly`, and can't be combined with
+`[income.business] owner = "spouse"`. `--set` and scenario paths address it
+as usual (`income.spouse_business.schedule_c_net`).
+
 ### `[income.retirement]`
 
 `pension`, `ira_distributions`, `taxable_social_security`,
@@ -1527,7 +1564,7 @@ itemization, and part-year allocation by residency-month ratio.
 
 | Area | Level | Why |
 |---|---|---|
-| QBI | approximate | Aggregation, REIT/PTP components, and multi-business netting are simplified |
+| QBI | approximate | Aggregation, REIT/PTP components, and multi-business netting are simplified. With two businesses (`[income.spouse_business]`), `adjustments.sep_solo401k` is household-level, so it is spread over them in proportion to QBI; retirement contribution limits aren't checked |
 | AMT | approximate | Only the standard-deduction (or SALT) and Schedule 1-A senior-deduction addbacks are modeled; ISO bargain elements and other preferences are not |
 | Tax Table and EIC Table | approximate | Below $100,000 of taxable income a return reads tax from the IRS Tax Table, and the earned income credit from the EIC Table, both in $50 rows; ouch computes them exactly, so it can differ from a filed return by a few dollars |
 | Part-year state | approximate | A residency-month ratio, not each state's own allocation schedule |

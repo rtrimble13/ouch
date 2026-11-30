@@ -1,0 +1,19 @@
+schema_version = 2
+tax_year = 2026
+
+[taxpayer]
+filing_status = "married_filing_jointly"
+state = "TX"
+
+[spouse]
+
+[income.business]
+schedule_c_net = 150000
+qbi_eligible_income = 150000
+
+[income.spouse_business]
+schedule_c_net = 150000
+qbi_eligible_income = 150000
+
+[payments.withholding]
+federal_ytd = 60000
