@@ -161,11 +161,11 @@ Global options go before the command: `ouch --format json estimate`,
 
 A data file is marked `verified: true` only when every figure in it has been
 checked against primary sources (IRS Revenue Procedures and forms, state DOR
-publications) and cited in its `meta.source`. Today that's CA 2025, CO 2025,
-NY and NYC 2025 and 2026, TX and FL. The federal files are built from Rev.
-Proc. 2025-32 and the IRS's 2026 forms, but some of those are still drafts, so
-they stay unverified until the final forms are out. MA, PA and WA haven't been
-checked yet. Every result computed from unverified data carries a warning, and
+publications) and cited in its `meta.source`. Today that's federal 2025, CA
+2025, CO 2025, NY and NYC 2025 and 2026, TX and FL. Federal 2026 is built from
+Rev. Proc. 2025-32 and the IRS's 2026 forms, but some of those are still
+drafts, so it stays unverified until the final forms are out. MA, PA and WA
+haven't been checked yet. Every result computed from unverified data carries a warning, and
 `ouch data verify` lists the files needing review. See spec appendix D for the
 contribution checklist.
 

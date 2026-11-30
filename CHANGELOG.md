@@ -6,6 +6,13 @@ Changes that don't ship in the package (tests, CI, documentation) need no entry.
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-11-30
+
+### Changed
+
+- **Federal 2025 tax data is now `verified: true`** (rtrimble13/ouch#19). An independent reviewer drew 30 of its 307 figures at random and found each one in a 2025 primary document: Rev. Procs. 2024-40 and 2025-32, and the 2025 forms, instructions and publications. All 30 matched. This is the spec's appendix D, item 6. 2025 results no longer carry the "unverified" warning, and no figure changes.
+- Federal 2025 now cites a direct source for several figures: the AMT phase-out rate (Form 6251 instructions), the capital-gain rates (Schedule D instructions), and the safe harbors (Form 2210). It also cites the 2025 editions of Form 8880, Form 2441, Pub 915 and Pub 936.
+
 ## [0.10.0] - 2026-11-30
 
 Earned income for the earned income credit and the refundable child tax credit now follows the IRS worksheets when there is self-employment income (rtrimble13/ouch#18). **Estimates change** for anyone with a Schedule C and a child, or with a Schedule C and income low enough for the EITC.

@@ -128,7 +128,7 @@ def test_get_taxdata_with_citation(executor):
         ToolCall(id="t1", name="get_taxdata",
                  input={"key": "niit.threshold.single"})).content)
     assert Decimal(str(payload["value"])) == Decimal(200_000)
-    assert payload["verified"] is False
+    assert payload["verified"] is True    # federal 2025 is verified
     assert payload["source"]
 
 
