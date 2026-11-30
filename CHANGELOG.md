@@ -6,6 +6,15 @@ Changes that don't ship in the package (tests, CI, documentation) need no entry.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-11-30
+
+Earned income for the earned income credit and the refundable child tax credit now follows the IRS worksheets when there is self-employment income (rtrimble13/ouch#18). **Estimates change** for anyone with a Schedule C and a child, or with a Schedule C and income low enough for the EITC.
+
+### Fixed
+
+- **A Schedule C loss reduces earned income.** It used to be floored at zero, so wages counted in full. EIC Worksheet B (Part 4, line 4b) and the Schedule 8812 Earned Income Worksheet (line 3) *combine* the business result with wages, so the loss nets against them; on a joint return, either spouse's loss nets against both spouses' wages. Example (2025): single, one child, wages $20,000 and a $8,000 Schedule C loss. The EITC was $4,328 and is now $4,080; the refundable CTC was $1,700 and is now $1,425; the refund is $523 smaller.
+- **A Schedule C profit counts net of the deductible half of SE tax.** This follows EIC Worksheet B lines 1a–1e and Earned Income Worksheet line 5. Example (2025): $10,000 of profit, no wages, one child. Earned income is now $9,293.52, not $10,000. The EITC goes from $3,400 to $3,159.80, and the refundable CTC from $1,125 to $1,019.03.
+
 ## [0.9.1] - 2026-11-30
 
 Both spouses can now be self-employed (rtrimble13/ouch#17). Existing profiles compute exactly as before.

@@ -933,7 +933,7 @@ Each person's tips plus overtime can't exceed their box 1 wages: both are alread
 | Key | Notes |
 |---|---|
 | `owner` | `"taxpayer"` (default) or `"spouse"` — whose business it is. The Social Security wage base is per person, so SE tax is coordinated against the owner's own W-2 box 3 only; the other spouse's wages never use it up. `"spouse"` requires `married_filing_jointly` |
-| `schedule_c_net` | Net self-employment income. A loss (negative) reduces total income and AGI; at-risk, passive-activity, hobby-loss, and excess-business-loss limits are not modeled, and a warning says so |
+| `schedule_c_net` | Net self-employment income. A loss (negative) reduces total income and AGI, and earned income for the EITC and the refundable child tax credit (on a joint return, either spouse's loss nets against both spouses' wages); at-risk, passive-activity, hobby-loss, and excess-business-loss limits are not modeled, and a warning says so |
 | `se_health_premiums` | Self-employed health insurance deduction |
 | `qbi_eligible_income` | §199A qualified business income |
 | `qbi_w2_wages_paid` | For the wage limitation above the threshold |

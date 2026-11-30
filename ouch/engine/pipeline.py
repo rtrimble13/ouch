@@ -218,8 +218,8 @@ def _compute_federal(inp: TaxInput, fed: FederalData,
         + Money(oth.unemployment) + Money(oth.other_income)
         + netting.ordinary_component)
     # Schedule C flows to Schedule 1 line 3 unfloored: a business loss
-    # reduces total income. (SE tax, SE health and earned income floor it
-    # separately, as the statute does.)
+    # reduces total income. (SE tax and SE health floor it separately; a
+    # loss reduces earned income too, see the credits below.)
     income_ex_ss = (wages + se_net + ordinary_unearned_ex_ss
                     + pref_income + netting.unrecap_1250 + netting.collectibles)
     se_loss_warnings: tuple[str, ...] = ()
@@ -524,7 +524,16 @@ def _compute_federal(inp: TaxInput, fed: FederalData,
                inputs=("fed.agi", data_ref))
 
     # 12–13. Credits (ordered cascade — spec §9.8) ---------------------------
-    earned_income = wages + maxm(se_net, ZERO)
+    # Earned income for the EIC and the additional child tax credit: wages
+    # plus Schedule SE line 3 (the Schedule C profit or loss) less the
+    # deductible half of SE tax, combined, so a business loss reduces it
+    # (rtrimble13/ouch#18). Form 1040 instructions (2025 and draft 2026), EIC
+    # Worksheet B Part 1 lines 1a–1e, Part 2 line 2b and Part 4 line 4b
+    # ("combine"; no credit if zero or less); Schedule 8812 instructions
+    # (2025), Earned Income Worksheet lines 1a, 2b, 3, 5 and 7. On a joint
+    # return both spouses' amounts go in. It can be negative: both credits
+    # then come to zero.
+    earned_income = wages + se_net - se.se_deduction
     income_tax_liability = regular_tax + amt_add
     # EITC investment income: interest (incl. tax-exempt) + dividends + net
     # capital gain included in income
