@@ -32,5 +32,8 @@ def test_federal_files_have_all_statuses(federal_2025):
         assert federal_2025.ordinary_brackets[status][-1].up_to is None
 
 
-def test_unverified_flag_surfaces(federal_2025):
-    assert federal_2025.meta.verified is False  # placeholder data must say so
+def test_verified_flags(federal_2025):
+    # 2025 passed the spec appendix D sample check (rtrimble13/ouch#19);
+    # 2026 still rests on draft IRS forms and must say so.
+    assert federal_2025.meta.verified is True
+    assert loader.load_federal(2026).meta.verified is False

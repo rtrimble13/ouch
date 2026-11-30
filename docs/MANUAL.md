@@ -1189,14 +1189,16 @@ local/<NAME>-<YEAR>.yaml
 | local | NYC (2025 and 2026) |
 
 Checked against the revenue department's own publications and marked
-`verified: true`: CA 2025, CO 2025, NY 2025 and 2026, NYC 2025 and 2026, and
-TX and FL (no income tax). The others are `verified: false`, so results that
+`verified: true`: federal 2025 (checked against Rev. Procs. 2024-40 and
+2025-32 and the 2025 forms, then sample-checked by an independent reviewer),
+CA 2025, CO 2025, NY 2025 and 2026, NYC 2025 and 2026, and TX and FL (no
+income tax). The others are `verified: false`, so results that
 use them carry a warning:
 
 - **2026 files carried forward from 2025.** CA 2026 follows FTB's 2026 Form
   540-ES, which says to use the 2025 tax table and exemption credits. CO 2026
   keeps the 2025 rate, which Colorado sets each year.
-- **Federal files.** Both are still built partly from draft IRS forms.
+- **Federal 2026.** Still built partly from draft IRS forms.
 - **Not yet checked.** MA and PA, which are placeholders. WA has no wage tax,
   but its capital gains excise tax isn't modeled.
 
@@ -1648,8 +1650,8 @@ answer the prompts.
 "ouch[ai]"`, and export the key named by `ai.api_key_env`.
 
 **A result contains a `⚠ unverified` warning.** That is correct and
-deliberate — the shipped data has not been independently checked. Run
-`ouch data verify`.
+deliberate: that data file has not been fully checked against final
+sources. Run `ouch data verify` to see which files.
 
 ---
 

@@ -274,7 +274,6 @@ $ ouch data verify
 
 ```
 Unverified / projected data files (results carry a warning):
-  ⚠ federal/2025
   ⚠ federal/2026
   ⚠ state/CA-2026
   ⚠ state/CO-2026
@@ -290,8 +289,8 @@ Unverified / projected data files (results carry a warning):
 A file is `verified: true` only once every figure in it has been checked
 against a primary source — an IRS Revenue Procedure, a state DOR publication —
 and cited in `meta.source`. What's left here:
-- **Both federal files.** They're built from Rev. Procs and IRS forms, but some
-  of those forms are still drafts.
+- **Federal 2026.** It's built from Rev. Proc. 2025-32 and IRS forms, but some
+  of those forms are still drafts. (Federal 2025 is verified.)
 - **2026 files carried forward from 2025.** CA and CO 2026 follow their DORs'
   own guidance.
 - **Not yet checked.** MA, PA and WA.
