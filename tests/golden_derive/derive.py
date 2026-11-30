@@ -616,23 +616,29 @@ def derive(c: Case, tables: Tables):
 
 
 # --- States (2026 files). Sources:
-#   CA  FTB 2026 Form 540-ES Instructions (2026 worksheet: 2025 tax table,
-#       standard deduction $5,706 / $11,412, 2025 exemption credits); FTB 2025
-#       Personal Income Tax Booklet (Schedules X/Y/Z p. 75; lines 7–10, 32).
+#   CA  FTB Tax News, October 2026, "2026 Indexing": 2026 Schedules X/Y/Z,
+#       standard deduction $5,900 / $11,800, exemption credits $158 personal,
+#       $491 dependent. The 2026 AGI limitation thresholds aren't published
+#       yet ("late December"); the 2025 ones (FTB 2025 Booklet, line 32
+#       worksheet) are used, as in ouch's file.
+#   MA  MA DOR 2026 Form 1-ES (5%; 4% surtax over $1,107,750) and DRAFT 2026
+#       Form 1 line 2 (exemptions $4,400 / $6,800 / $8,800, $1,000 per
+#       dependent, $1,700 age 65+).
 #   NY  NY DTF IT-2105-I (2026): standard deduction table, dependent
 #       exemptions $1,000, 2026 NYS and NYC tax rates (p. 10), NYC school tax
 #       credits (lines 20–21).
 #   CO  CO DOR Individual Income Tax Guide (rev. January 2026): 4.4% (2025,
 #       carried to 2026), additions in Part 3.
-CA_X = [(0, "0", "0.01"), (11_079, "110.79", "0.02"), (26_264, "414.49", "0.04"),
-        (41_452, "1022.01", "0.06"), (57_542, "1987.41", "0.08"),
-        (72_724, "3201.97", "0.093"), (371_479, "30986.19", "0.103"),
-        (445_771, "38638.27", "0.113"), (742_953, "72219.84", "0.123")]
-CA_Y = [(0, "0", "0.01"), (22_158, "221.58", "0.02"), (52_528, "828.98", "0.04"),
-        (82_904, "2044.02", "0.06"), (115_084, "3974.82", "0.08"),
-        (145_448, "6403.94", "0.093"), (742_958, "61972.37", "0.103"),
-        (891_542, "77276.52", "0.113"), (1_485_906, "144439.65", "0.123")]
-CA_STD = {S: 5_706, MFS: 5_706, J: 11_412, HOH: 11_412, QSS: 11_412}
+CA_X = [(0, "0", "0.01"), (11_456, "114.56", "0.02"), (27_157, "428.58", "0.04"),
+        (42_861, "1056.74", "0.06"), (59_498, "2054.96", "0.08"),
+        (75_197, "3310.88", "0.093"), (384_109, "32039.70", "0.103"),
+        (460_927, "39951.95", "0.113"), (768_213, "74675.27", "0.123")]
+CA_Y = [(0, "0", "0.01"), (22_912, "229.12", "0.02"), (54_314, "857.16", "0.04"),
+        (85_722, "2113.48", "0.06"), (118_996, "4109.92", "0.08"),
+        (150_394, "6621.76", "0.093"), (768_218, "64079.39", "0.103"),
+        (921_854, "79903.90", "0.113"), (1_536_426, "149350.54", "0.123")]
+CA_STD = {S: 5_900, MFS: 5_900, J: 11_800, HOH: 11_800, QSS: 11_800}
+CA_PERSONAL, CA_DEPENDENT = 158, 491
 CA_AGI_LIMIT = {S: 252_203, MFS: 252_203, J: 504_411, QSS: 504_411, HOH: 378_310}
 NY_STD = {S: 8_000, MFS: 8_000, J: 16_050, QSS: 16_050, HOH: 11_200}
 NY_SINGLE_2026 = [(0, "0", "0.039"), (8_500, "332", "0.044"), (11_700, "473", "0.0515"),
@@ -663,7 +669,7 @@ def derive_state(c: Case, *, agi, fed_taxable, fed_deduction, qbi, overtime, log
         log(f"- Line 31 tax (Schedule {'Y' if st in (J, QSS) else 'X'}): {m(tax)}")
         n_filer = 2 if st in (J, QSS) else 1
         n_dep = len(c.kids)
-        filer, dep = D(153 * n_filer), D(475 * n_dep)
+        filer, dep = D(CA_PERSONAL * n_filer), D(CA_DEPENDENT * n_dep)
         excess = agi - CA_AGI_LIMIT[st]
         if excess > 0:
             steps = (excess / (1_250 if st == MFS else 2_500)).to_integral_value(ROUND_CEILING)
@@ -672,12 +678,24 @@ def derive_state(c: Case, *, agi, fed_taxable, fed_deduction, qbi, overtime, log
             log(f"- AGI Limitation Worksheet: {m(excess)} over {CA_AGI_LIMIT[st]:,} → "
                 f"{steps} steps × $6 = {m(e)} per credit")
         credits = filer + dep
-        log(f"- Line 32 exemption credits: {n_filer} × 153 + {n_dep} × 475 after the "
-            f"limitation = {m(credits)}")
+        log(f"- Line 32 exemption credits: {n_filer} × {CA_PERSONAL} + {n_dep} × "
+            f"{CA_DEPENDENT} after the limitation = {m(credits)}")
         state_tax = max(ZERO, tax - credits)
         log(f"- **Line 33 / 48 California tax: {m(state_tax)}**")
         return ({"code": "CA", "agi": agi, "deduction": std, "taxable": taxable,
                  "tax": state_tax}, None, state_tax)
+    if c.state == "MA":
+        log("### Massachusetts (Form 1)")
+        assert not c.tp_birth and not c.sp_birth, "65+ exemptions not derived here"
+        personal = {S: 4_400, MFS: 4_400, HOH: 6_800, J: 8_800}[st]
+        ex = D(personal + 1_000 * len(c.kids))
+        taxable = max(ZERO, agi - ex)
+        tax = min(taxable, D(1_107_750)) * D("0.05") + max(ZERO, taxable - 1_107_750) * D("0.09")
+        log(f"- Massachusetts AGI taken as federal AGI {m(agi)} (wages only)")
+        log(f"- Line 2 exemptions: personal {personal:,} + {len(c.kids)} × 1,000 dependents = {m(ex)}")
+        log(f"- Taxable {m(taxable)}; line 22 tax at 5% (no surtax under $1,107,750): **{m(tax)}**")
+        return ({"code": "MA", "agi": agi, "deduction": ZERO, "taxable": taxable,
+                 "tax": tax}, None, tax)
     if c.state == "NY":
         assert st == S and not c.kids and agi <= 107_650
         log("### New York State (IT-2105 worksheet, 2026)")
@@ -994,14 +1012,20 @@ CASES += [
          "dependent exemption credits", wages_tp=150_000, wages_sp=100_000,
          spouse=True, kids=("2015-04-01", "2018-09-09"), state="CA",
          withholding=40_000,
-         notes=STATE_NOTE.format(src="FTB 2026 Form 540-ES Instructions (2026 "
-             "estimated tax worksheet, which uses the 2025 tax table and exemption "
-             "credits) and the FTB 2025 Personal Income Tax Booklet", code="CA")),
+         notes=STATE_NOTE.format(src="FTB Tax News, October 2026 (2026 indexing: rate "
+             "schedules, standard deduction, exemption credits)", code="CA")),
     Case("2026_ca_single_exemption_phaseout", "California: exemption credit phase-out", S,
          "CA exemption credit AGI limitation ($6 per $2,500 over $252,203)",
          wages_tp=300_000, state="CA", withholding=70_000,
-         notes=STATE_NOTE.format(src="FTB 2026 Form 540-ES Instructions and FTB 2025 "
-             "Booklet (line 32 AGI Limitation Worksheet)", code="CA")),
+         notes=STATE_NOTE.format(src="FTB Tax News, October 2026 (2026 credits) and the "
+             "FTB 2025 Booklet line 32 AGI Limitation Worksheet (2025 thresholds; 2026 "
+             "unpublished)", code="CA")),
+    Case("2026_ma_mfj_two_children", "Massachusetts: joint return, two children", J,
+         "MA 5% tax with status-based personal and dependent exemptions",
+         wages_tp=120_000, wages_sp=60_000, spouse=True,
+         kids=("2016-03-01", "2019-07-15"), state="MA", withholding=20_000,
+         notes=STATE_NOTE.format(src="MA DOR 2026 Form 1-ES and the DRAFT 2026 Form 1 "
+             "(line 2 exemptions)", code="MA")),
     Case("2026_ny_nyc_single", "New York State and New York City resident", S,
          "NY progressive (2026 rates), NYC tax on NY taxable income, NYC school "
          "tax credits", wages_tp=100_025, state="NY", locality="NYC",

@@ -6,10 +6,14 @@ meta:
   jurisdiction: WA
   year: 2025
   schema_version: 3
-  verified: false
+  verified: true
   source:
+    - "WA DOR 'Income tax' page (dor.wa.gov/taxes-rates/income-tax, checked 2026-11-30): 'Washington does not currently have an individual income tax.' A 9.9% tax on AGI over $1 million (SB 6346) begins January 1, 2028"
     - "WA DOR special notice 'New tiered rates for Washington's capital gains tax' (June 30, 2025): 7% to $1,000,000, 9.9% above, from tax year 2025 (ESSB 5813; RCW 82.87.040)"
     - "WA DOR 'Do you owe capital gains tax?': standard deduction $278,000 (2025), $290,000 (2026)"
-  notes: "WA capital gains excise tax (7%, or 9.9% on gains above $1 million) on long-term gains above the $278,000 standard deduction is not modeled: large long-term gains may owe WA tax not shown here. No primary source checked yet for the absence of a wage income tax, so the file stays unverified."
+  notes: "WA capital gains excise tax (7%, or 9.9% on gains above $1 million) on long-term gains above the $278,000 standard deduction is not modeled: large long-term gains may owe WA tax not shown here. WA DOR confirms there's no individual income tax."
 
 regime: none
+unmodeled_gains_tax:
+  name: "Washington capital gains excise tax"
+  standard_deduction: 278_000

@@ -85,16 +85,16 @@ $ ouch estimate
 │ Net investment income tax                            $ 7,866                           │
 │   ──────────────────────────────────────────────────────────                           │
 │ Federal total                                      $ 102,571                           │
-│ CA state tax                                        $ 25,588                           │
+│ CA state tax                                        $ 25,420                           │
 │   ══════════════════════════════════════════════════════════                           │
-│ TOTAL TAX BURDEN                                   $ 128,159                           │
+│ TOTAL TAX BURDEN                                   $ 127,991                           │
 │                                                                                        │
-│   Effective rate (of AGI)                               22.89%                         │
-│   Effective rate (of gross income)                      22.89%                         │
+│   Effective rate (of AGI)                               22.86%                         │
+│   Effective rate (of gross income)                      22.86%                         │
 │   Marginal rate on next dollar (combined)               30.32%                         │
 │                                                                                        │
 │ Withheld + paid (projected through year end)       $ 117,100                           │
-│ ▸ PROJECTED BALANCE DUE                             $ 11,059                           │
+│ ▸ PROJECTED BALANCE DUE                             $ 10,891                           │
 │                                                                                        │
 │   ⚠  part-year residency: state tax allocated by month ratio (7/12 in CA, remainder in │
 │ WA) — approximate; states use their own allocation schedules                           │
@@ -128,17 +128,17 @@ $ ouch estimate --breakdown
 ```
 ca.agi · $ 560,000 · CA AGI
   federal_agi + additions − subtractions
-ca.taxable · $ 548,588 · CA taxable income
+ca.taxable · $ 548,200 · CA taxable income
   state AGI less deduction and exemptions
-ca.tax · $ 25,588 · CA income tax
+ca.tax · $ 25,420 · CA income tax
   progressive rate schedule less credits
 wa.tax · $ 0 · WA income tax (part-year)
   full-year WA tax × 5/12 residency ratio
 ```
 
 `ouch` computes the **full-year** liability in each state and prorates by
-residency months. Full-year California on this income would be $43,866; times
-7/12 gives $25,588. Washington has no income tax, so the other five months cost
+residency months. Full-year California on this income would be $43,578; times
+7/12 gives $25,420. Washington has no income tax, so the other five months cost
 nothing.
 
 Confirm it directly:
@@ -149,7 +149,7 @@ $ ouch estimate --set taxpayer.residency_months=12
 ```
 
 ```
-│ CA state tax                                        $ 43,866           │
+│ CA state tax                                        $ 43,578           │
 ```
 
 **$18,278 of California tax avoided** by having moved in June rather than
@@ -180,10 +180,10 @@ $ ouch estimate --set taxpayer.former_state=NY
 ```
 
 ```
-│ CA state tax                                        $ 25,588                           │
+│ CA state tax                                        $ 25,420                           │
 │ NY (part-year)                                      $ 13,771                           │
 │   ══════════════════════════════════════════════════════════                           │
-│ TOTAL TAX BURDEN                                   $ 141,930                           │
+│ TOTAL TAX BURDEN                                   $ 141,762                           │
 ```
 
 <!-- docs: run keep='^ny\.' after=1 -->
@@ -299,7 +299,7 @@ $ ouch estimate --federal-only
 │ TOTAL TAX BURDEN                                   $ 102,571                           │
 ```
 
-$102,571 of $128,159 — about 80%.
+$102,571 of $127,991 — about 80%.
 
 > These flags reload the tax data for the jurisdiction you name. Scenario
 > patches do the same: a scenario that changes `taxpayer.state`,

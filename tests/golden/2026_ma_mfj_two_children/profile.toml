@@ -1,0 +1,25 @@
+schema_version = 2
+tax_year = 2026
+
+[taxpayer]
+filing_status = "married_filing_jointly"
+state = "MA"
+
+[spouse]
+
+[[dependents]]
+name = "child1"
+birth_date = 2016-03-01
+relationship = "child"
+
+[[dependents]]
+name = "child2"
+birth_date = 2019-07-15
+relationship = "child"
+
+[income.wages]
+taxpayer_w2 = 120000
+spouse_w2 = 60000
+
+[payments.withholding]
+federal_ytd = 20000

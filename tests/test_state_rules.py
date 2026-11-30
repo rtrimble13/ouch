@@ -192,3 +192,91 @@ def test_ca_surtax_folded_into_brackets():
     ca = loader.load_state("CA", 2025)
     top = ca.brackets["single"][-2:]
     assert top[0].up_to == Decimal(1_000_000) and top[1].rate == Decimal("0.133")
+
+
+# ----- Massachusetts (rtrimble13/ouch#28) -----------------------------------
+# 2025 Form 1 instructions, line 2: personal exemption $4,400 single/MFS,
+# $6,800 HoH, $8,800 MFJ; $1,000 per dependent; $700 per filer 65 or over;
+# $2,200 per blind filer. 5% rate; 4% surtax on taxable income over
+# $1,083,150 (2025) / $1,107,750 (2026), the same threshold on a joint return.
+
+def _ma(year, status, wages, **raw):
+    inp = make_input(tax_year=year,
+                     taxpayer={"filing_status": status, "state": "MA",
+                               **raw.pop("taxpayer", {})},
+                     income={"wages": {"taxpayer_w2": str(wages)}}, **raw)
+    data = pipeline.ResolvedData(federal=loader.load_federal(year),
+                                 state=loader.load_state("MA", year))
+    return pipeline.run(inp, data, compute_marginals=False).state
+
+
+def test_ma_single_personal_exemption():
+    """Wages 100,000: 100,000 − 4,400 = 95,600 × 5% = 4,780."""
+    s = _ma(2025, "single", 100_000)
+    assert s.exemptions == Money(4_400)
+    assert s.tax == Money(4_780)
+
+
+def test_ma_joint_exemptions_senior_blind_dependents():
+    """MFJ, both 65+, taxpayer blind, two children: 8,800 + 2 × 1,000 +
+    2 × 700 + 2,200 = 14,400; (150,000 − 14,400) × 5% = 6,780."""
+    s = _ma(2025, "married_filing_jointly", 150_000,
+            taxpayer={"birth_date": "1955-01-01", "blind": True},
+            spouse={"birth_date": "1958-01-01"}, dependents=[KID, KID])
+    assert s.exemptions == Money(14_400)
+    assert s.tax == Money(6_780)
+
+
+def test_ma_surtax_single():
+    """Wages 1,500,000: taxable 1,495,600. 5% × 1,083,150 = 54,157.50;
+    9% × 412,450 = 37,120.50; total 91,278."""
+    assert _ma(2025, "single", 1_500_000).tax == Money(91_278)
+
+
+def test_ma_surtax_threshold_not_doubled_for_joint():
+    """MFJ wages 1,500,000: taxable 1,491,200; 54,157.50 + 9% × 408,050
+    (36,724.50) = 90,882."""
+    assert _ma(2025, "married_filing_jointly", 1_500_000).tax == Money(90_882)
+
+
+def test_ma_2026_age_65_exemption_from_draft_form():
+    """Draft 2026 Form 1 line 2c: $1,700. Single, born 1950, wages 50,000:
+    exemptions 6,100; 43,900 × 5% = 2,195."""
+    s = _ma(2026, "single", 50_000, taxpayer={"birth_date": "1950-06-01"})
+    assert s.exemptions == Money(6_100)
+    assert s.tax == Money(2_195)
+
+
+def test_personal_exemption_by_status_needs_every_status():
+    from ouch.taxdata.schema import PersonalExemption
+    with pytest.raises(ValidationError, match="by_status"):
+        PersonalExemption.model_validate({"by_status": {"single": 1}})
+
+
+# ----- California 2026 (FTB Tax News, October 2026) --------------------------
+
+def test_ca_2026_published_schedule_and_credit():
+    """Single, wages 100,000: standard deduction 5,900 → taxable 94,100.
+    Schedule X: 3,310.88 + 9.3% × (94,100 − 75,197) = 5,068.859; less the
+    $158 personal exemption credit = 4,910.859."""
+    inp = make_input(tax_year=2026, taxpayer={"filing_status": "single", "state": "CA"},
+                     income={"wages": {"taxpayer_w2": "100000"}})
+    data = pipeline.ResolvedData(federal=loader.load_federal(2026),
+                                 state=loader.load_state("CA", 2026))
+    s = pipeline.run(inp, data, compute_marginals=False).state
+    assert s.taxable == Money(94_100)
+    assert s.tax == Money("4910.859")
+
+
+# ----- Washington: the capital gains excise isn't computed, so say so --------
+
+@pytest.mark.parametrize("gains,warned", [("290000", False), ("290001", True)])
+def test_wa_capital_gains_excise_warning(gains, warned):
+    inp = make_input(tax_year=2026, taxpayer={"filing_status": "single", "state": "WA"},
+                     income={"investment": {"long_term_gains": gains}})
+    data = pipeline.ResolvedData(federal=loader.load_federal(2026),
+                                 state=loader.load_state("WA", 2026))
+    r = pipeline.run(inp, data, compute_marginals=False)
+    assert r.state.tax == ZERO
+    assert any("Washington capital gains excise tax is not computed" in w
+               for w in r.warnings) is warned

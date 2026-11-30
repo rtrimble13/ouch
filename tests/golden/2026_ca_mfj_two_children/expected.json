@@ -16,14 +16,14 @@
   "credits_nonrefundable": "4400.00",
   "credits_refundable": "0.00",
   "federal_total_tax": "33068.00",
-  "total_tax_all_jurisdictions": "46877.96",
+  "total_tax_all_jurisdictions": "46557.72",
   "total_payments": "40000.00",
-  "balance_due_or_refund": "6877.96",
+  "balance_due_or_refund": "6557.72",
   "state": {
     "code": "CA",
     "agi": "250000.00",
-    "deduction": "11412.00",
-    "taxable": "238588.00",
-    "tax": "13809.96"
+    "deduction": "11800.00",
+    "taxable": "238200.00",
+    "tax": "13489.72"
   }
 }

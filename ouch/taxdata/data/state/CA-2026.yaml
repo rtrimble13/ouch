@@ -1,17 +1,20 @@
-# California — 2026. FTB hasn't published 2026 rate schedules: its 2026
-# Form 540-ES estimated tax worksheet uses the 2025 tax table, the 2025
-# standard deduction ($5,706 / $11,412) and the 2025 exemption credits, so
-# this file carries the 2025 figures forward. Re-check when the 2026
-# schedules are out. Same approximations as the 2025 file.
+# California — 2026. Rate schedules, standard deduction and exemption
+# credits from FTB's 2026 indexing announcement (Tax News, October 2026).
+# The 1% Behavioral Health Services Tax on taxable income over $1,000,000
+# (not indexed) is folded into the brackets as in 2025. FTB hasn't yet
+# published the 2026 exemption credit AGI limitation thresholds or the blind
+# credit ("complete 2026 tax rates and exemption amounts will be available
+# ... in late December"), so those carry the 2025 values. Same approximations
+# as the 2025 file.
 meta:
   jurisdiction: CA
   year: 2026
   schema_version: 3
   verified: false
   source:
-    - "FTB 2026 Form 540-ES Instructions, 2026 California Estimated Tax Worksheet: line 2b standard deduction $5,706 / $11,412; line 4 'using the 2025 tax table'; line 6a 'exemption credit amount from the 2025 instructions'; line 17 Behavioral Health Services Tax"
-    - "FTB 2025 Personal Income Tax Booklet: rate schedules, exemption credits and AGI limitation (carried forward)"
-  notes: "Projected from 2025 as FTB's 2026 Form 540-ES directs; FTB indexes the brackets and credits each year, so the final 2026 figures will differ slightly."
+    - "FTB Tax News, October 2026, '2026 Indexing': CCPI 3.4%; standard deduction $5,900 single/MFS, $11,800 joint/QSS/HoH; personal exemption credit $158 ($316 joint, personal and senior); dependent exemption credit $491; 2026 rate schedules X, Y and Z (each base amount re-derived from the brackets, within a cent)"
+    - "FTB 2025 Personal Income Tax Booklet: Behavioral Health Services Tax (1% over $1,000,000); blind credit and exemption credit AGI limitation (carried forward until FTB publishes 2026 amounts)"
+  notes: "Brackets, standard deduction and personal/senior/dependent credits are FTB's published 2026 amounts. Unverified because the 2026 blind credit and the exemption credit AGI limitation thresholds are 2025 values carried forward until FTB publishes the full 2026 amounts in December."
 
 regime: progressive
 starting_point: federal_agi
@@ -23,73 +26,74 @@ modifications:
 
 brackets:
   single:
-    - {up_to: 11_079,     rate: 0.01}
-    - {up_to: 26_264,     rate: 0.02}
-    - {up_to: 41_452,     rate: 0.04}
-    - {up_to: 57_542,     rate: 0.06}
-    - {up_to: 72_724,     rate: 0.08}
-    - {up_to: 371_479,    rate: 0.093}
-    - {up_to: 445_771,    rate: 0.103}
-    - {up_to: 742_953,    rate: 0.113}
+    - {up_to: 11_456,     rate: 0.01}
+    - {up_to: 27_157,     rate: 0.02}
+    - {up_to: 42_861,     rate: 0.04}
+    - {up_to: 59_498,     rate: 0.06}
+    - {up_to: 75_197,     rate: 0.08}
+    - {up_to: 384_109,    rate: 0.093}
+    - {up_to: 460_927,    rate: 0.103}
+    - {up_to: 768_213,    rate: 0.113}
     - {up_to: 1_000_000,  rate: 0.123}
     - {up_to: null,       rate: 0.133}
   married_filing_jointly:
-    - {up_to: 22_158,     rate: 0.01}
-    - {up_to: 52_528,     rate: 0.02}
-    - {up_to: 82_904,     rate: 0.04}
-    - {up_to: 115_084,    rate: 0.06}
-    - {up_to: 145_448,    rate: 0.08}
-    - {up_to: 742_958,    rate: 0.093}
-    - {up_to: 891_542,    rate: 0.103}
+    - {up_to: 22_912,     rate: 0.01}
+    - {up_to: 54_314,     rate: 0.02}
+    - {up_to: 85_722,     rate: 0.04}
+    - {up_to: 118_996,    rate: 0.06}
+    - {up_to: 150_394,    rate: 0.08}
+    - {up_to: 768_218,    rate: 0.093}
+    - {up_to: 921_854,    rate: 0.103}
     - {up_to: 1_000_000,  rate: 0.113}
-    - {up_to: 1_485_906,  rate: 0.123}
+    - {up_to: 1_536_426,  rate: 0.123}
     - {up_to: null,       rate: 0.133}
   married_filing_separately:
-    - {up_to: 11_079,     rate: 0.01}
-    - {up_to: 26_264,     rate: 0.02}
-    - {up_to: 41_452,     rate: 0.04}
-    - {up_to: 57_542,     rate: 0.06}
-    - {up_to: 72_724,     rate: 0.08}
-    - {up_to: 371_479,    rate: 0.093}
-    - {up_to: 445_771,    rate: 0.103}
-    - {up_to: 742_953,    rate: 0.113}
+    - {up_to: 11_456,     rate: 0.01}
+    - {up_to: 27_157,     rate: 0.02}
+    - {up_to: 42_861,     rate: 0.04}
+    - {up_to: 59_498,     rate: 0.06}
+    - {up_to: 75_197,     rate: 0.08}
+    - {up_to: 384_109,    rate: 0.093}
+    - {up_to: 460_927,    rate: 0.103}
+    - {up_to: 768_213,    rate: 0.113}
     - {up_to: 1_000_000,  rate: 0.123}
     - {up_to: null,       rate: 0.133}
   head_of_household:
-    - {up_to: 22_173,     rate: 0.01}
-    - {up_to: 52_530,     rate: 0.02}
-    - {up_to: 67_716,     rate: 0.04}
-    - {up_to: 83_805,     rate: 0.06}
-    - {up_to: 98_990,     rate: 0.08}
-    - {up_to: 505_208,    rate: 0.093}
-    - {up_to: 606_251,    rate: 0.103}
+    - {up_to: 22_927,     rate: 0.01}
+    - {up_to: 54_316,     rate: 0.02}
+    - {up_to: 70_018,     rate: 0.04}
+    - {up_to: 86_654,     rate: 0.06}
+    - {up_to: 102_356,    rate: 0.08}
+    - {up_to: 522_385,    rate: 0.093}
+    - {up_to: 626_864,    rate: 0.103}
     - {up_to: 1_000_000,  rate: 0.113}
-    - {up_to: 1_010_417,  rate: 0.123}
+    - {up_to: 1_044_771,  rate: 0.123}
     - {up_to: null,       rate: 0.133}
   qualifying_surviving_spouse:
-    - {up_to: 22_158,     rate: 0.01}
-    - {up_to: 52_528,     rate: 0.02}
-    - {up_to: 82_904,     rate: 0.04}
-    - {up_to: 115_084,    rate: 0.06}
-    - {up_to: 145_448,    rate: 0.08}
-    - {up_to: 742_958,    rate: 0.093}
-    - {up_to: 891_542,    rate: 0.103}
+    - {up_to: 22_912,     rate: 0.01}
+    - {up_to: 54_314,     rate: 0.02}
+    - {up_to: 85_722,     rate: 0.04}
+    - {up_to: 118_996,    rate: 0.06}
+    - {up_to: 150_394,    rate: 0.08}
+    - {up_to: 768_218,    rate: 0.093}
+    - {up_to: 921_854,    rate: 0.103}
     - {up_to: 1_000_000,  rate: 0.113}
-    - {up_to: 1_485_906,  rate: 0.123}
+    - {up_to: 1_536_426,  rate: 0.123}
     - {up_to: null,       rate: 0.133}
 
 standard_deduction:
-  single: 5_706
-  married_filing_jointly: 11_412
-  married_filing_separately: 5_706
-  head_of_household: 11_412
-  qualifying_surviving_spouse: 11_412
+  single: 5_900
+  married_filing_jointly: 11_800
+  married_filing_separately: 5_900
+  head_of_household: 11_800
+  qualifying_surviving_spouse: 11_800
 
 exemption_credits:
-  personal: 153
-  senior: 153
-  blind: 153
-  dependent: 475
+  personal: 158
+  senior: 158
+  blind: 153          # 2025 amount; FTB hasn't published the 2026 one
+  dependent: 491
+  # AGI limitation: 2025 thresholds until FTB publishes 2026's
   phaseout:
     threshold:
       single: 252_203

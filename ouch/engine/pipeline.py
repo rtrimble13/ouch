@@ -782,6 +782,13 @@ def run(inp: TaxInput, data: ResolvedData, *,
     if data.state is not None and not data.state.meta.verified:
         warnings.append(f"State tax data ({data.state.meta.jurisdiction} "
                         f"{inp.tax_year}) is unverified")
+    gains_tax = data.state.unmodeled_gains_tax if data.state is not None else None
+    if (gains_tax is not None
+            and Money(inp.income.investment.long_term_gains)
+            > Money(gains_tax.standard_deduction)):
+        warnings.append(
+            f"{gains_tax.name} is not computed: long-term gains over "
+            f"${gains_tax.standard_deduction:,.0f} may owe it")
     if (inp.taxpayer.state.upper() in LOCAL_TAX_STATES
             and not inp.taxpayer.locality and data.local is None):
         warnings.append(f"{inp.taxpayer.state.upper()} has local income taxes "

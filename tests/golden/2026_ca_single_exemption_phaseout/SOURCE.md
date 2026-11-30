@@ -13,7 +13,7 @@ for Form 1040), not computed by formula; the harness compares money
 fields to the dollar (spec §19). **Not** produced by running `ouch`
 (spec §16.2).
 
-State figures: FTB 2026 Form 540-ES Instructions and FTB 2025 Booklet (line 32 AGI Limitation Worksheet). ouch's 2026 CA file carries these figures; the derivation types them from the source, not the file.
+State figures: FTB Tax News, October 2026 (2026 credits) and the FTB 2025 Booklet line 32 AGI Limitation Worksheet (2025 thresholds; 2026 unpublished). ouch's 2026 CA file carries these figures; the derivation types them from the source, not the file.
 
 ## Computation
 
@@ -53,9 +53,9 @@ State figures: FTB 2026 Form 540-ES Instructions and FTB 2025 Booklet (line 32 A
 - Payments (withholding): 70,000.00 → balance -965.75
 
 ### California (Form 540)
-- Line 17 California AGI = federal AGI 300,000.00; line 18 standard deduction 5,706.00; line 19 taxable 294,294.00
-- Line 31 tax (Schedule X): 23,807.98
+- Line 17 California AGI = federal AGI 300,000.00; line 18 standard deduction 5,900.00; line 19 taxable 294,100.00
+- Line 31 tax (Schedule X): 23,668.86
 - AGI Limitation Worksheet: 47,797.00 over 252,203 → 20 steps × $6 = 120.00 per credit
-- Line 32 exemption credits: 1 × 153 + 0 × 475 after the limitation = 33.00
-- **Line 33 / 48 California tax: 23,774.98**
-- **Total tax, all jurisdictions: 92,809.23**; balance 22,809.23
+- Line 32 exemption credits: 1 × 158 + 0 × 491 after the limitation = 38.00
+- **Line 33 / 48 California tax: 23,630.86**
+- **Total tax, all jurisdictions: 92,665.11**; balance 22,665.11

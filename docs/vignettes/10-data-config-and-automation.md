@@ -251,15 +251,18 @@ $ ouch data show state MA 2026 --key meta
   "schema_version": 3,
   "verified": false,
   "source": [
-    "MA DOR — Part B income tax rate"
+    "MA DOR 2026 Form 1-ES: 'The surtax threshold for tax year 2026 is $1,107,750'; worksheet line 1 taxable 5% income × .05, line 3 income over the surtax threshold × .04",
+    "MA DOR 'Tax rates' page (updated December 30, 2025): tax year 2026 surtax 4% over $1,107,750; personal income 5.00%",
+    "MA DOR DRAFT 2026 Form 1 (draft as of September 25, 2026): line 2a $4,400 single/MFS, $6,800 HoH, $8,800 MFJ; 2b × $1,000; 2c age 65 or over before 2027 × $1,700; 2d blindness × $2,200; line 22 × .05",
+    "MA DOR 'Personal Income Tax Exemptions' page (updated October 30, 2026): personal exemptions $4,400 / $4,400 / $6,800 / $8,800; dependents $1,000; blindness $2,200; age 65 $700 (conflicts with the draft Form 1)"
   ],
-  "notes": "4% surtax above $1M and 8.5% ST-gain rate not modeled."
+  "notes": "Unverified: exemptions come from a draft 2026 Form 1, whose $1,700 age-65 exemption the DOR's exemptions page doesn't confirm. Same approximations as 2025."
 }
 ```
 
 **Read the `notes`.** They record what a module deliberately does not do —
-here, that Massachusetts' millionaire surtax and short-term-gain rate are
-absent. That is where a state's fidelity limits are documented.
+here, that the exemptions come from a draft form and one of them conflicts
+with the DOR's own page. That is where a state's fidelity limits are documented.
 
 For `federal`, the second argument is the year and there is no third:
 `ouch data show federal 2026`. For state and local it is
@@ -277,12 +280,9 @@ Unverified / projected data files (results carry a warning):
   ⚠ federal/2026
   ⚠ state/CA-2026
   ⚠ state/CO-2026
-  ⚠ state/MA-2025
   ⚠ state/MA-2026
   ⚠ state/PA-2025
   ⚠ state/PA-2026
-  ⚠ state/WA-2025
-  ⚠ state/WA-2026
   ⚠ local/PHL-2026
 ```
 
@@ -291,9 +291,10 @@ against a primary source — an IRS Revenue Procedure, a state DOR publication �
 and cited in `meta.source`. What's left here:
 - **Federal 2026.** It's built from Rev. Proc. 2025-32 and IRS forms, but some
   of those forms are still drafts. (Federal 2025 is verified.)
-- **2026 files carried forward from 2025.** CA and CO 2026 follow their DORs'
-  own guidance.
-- **Not yet checked.** MA, PA and WA.
+- **Partly published 2026 figures.** CA 2026 (FTB hasn't published every 2026
+  amount yet) and CO 2026 (the rate is set each year). MA 2026 takes its
+  exemptions from a draft form.
+- **Not yet checked.** PA.
 - **Your own PHL file**, which you marked unverified, as you should.
 
 Every result computed from an unverified file carries a warning.

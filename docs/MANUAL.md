@@ -713,8 +713,8 @@ jurisdiction, plus the deferred cost.
   Tax effect:
                                   Before       After           Δ
     Federal                     $ 69,350    $ 64,581   $ (4,769)
-    State (MA)                  $ 18,865    $ 18,007     $ (858)
-    Total tax                   $ 88,215    $ 82,589   $ (5,627)
+    State (MA)                  $ 18,425    $ 17,567     $ (858)
+    Total tax                   $ 87,775    $ 82,149   $ (5,627)
   Deferred cost (harvesting is largely a deferral):
     Basis reduction                           $ 17,155
     Future tax at assumed 23.80%               $ 4,083
@@ -1191,16 +1191,21 @@ local/<NAME>-<YEAR>.yaml
 Checked against the revenue department's own publications and marked
 `verified: true`: federal 2025 (checked against Rev. Procs. 2024-40 and
 2025-32 and the 2025 forms, then sample-checked by an independent reviewer),
-CA 2025, CO 2025, NY 2025 and 2026, NYC 2025 and 2026, and TX and FL (no
-income tax). The others are `verified: false`, so results that
-use them carry a warning:
+CA 2025, CO 2025, MA 2025, NY 2025 and 2026, NYC 2025 and 2026, WA (no
+wage income tax; results warn when long-term gains could owe its capital gains
+excise, which isn't computed), and TX and FL (no income tax). The others are
+`verified: false`, so results that use them carry a warning:
 
-- **2026 files carried forward from 2025.** CA 2026 follows FTB's 2026 Form
-  540-ES, which says to use the 2025 tax table and exemption credits. CO 2026
-  keeps the 2025 rate, which Colorado sets each year.
-- **Federal 2026.** Still built partly from draft IRS forms.
-- **Not yet checked.** MA and PA, which are placeholders. WA has no wage tax,
-  but its capital gains excise tax isn't modeled.
+- **Partly published 2026 figures.** CA 2026 has FTB's 2026 rate schedules,
+  standard deduction and exemption credits (Tax News, October 2026), but the
+  blind credit and the credit phase-out thresholds are 2025's until FTB
+  publishes the rest. CO 2026 keeps the 2025 rate, which Colorado sets each
+  year.
+- **Draft forms.** Federal 2026 is built partly from draft IRS forms; MA 2026
+  takes its exemptions from the draft 2026 Form 1, which shows a $1,700
+  age-65 exemption the DOR's own pages don't yet confirm.
+- **Not yet checked.** PA, a placeholder: its revenue department's site isn't
+  reachable from the tooling used to check the data.
 
 `ouch data verify` lists what still needs review.
 
@@ -1244,12 +1249,13 @@ ouch estimate --locality PHL
 | `applies_to` | local | `residents` \| `workers` \| `both` |
 | `modifications` | state | `additions` / `subtractions`, each with `id`, `label`, `source_field`, and optionally `cap`, `min_age`, `min_agi` (per filing status: applies only above that federal AGI), `less` (per filing status: subtracted from the source value, not below zero). Source fields: `taxable_social_security`, `tax_exempt_interest_out_of_state`, `treasury_interest`, `pension`, `itemized_salt_income`, `federal_deduction`, `federal_qbi_deduction`, `federal_overtime_deduction` |
 | `standard_deduction` | state | Per filing status |
-| `personal_exemption` | state | `per_filer`, `per_dependent` (deductions) |
+| `personal_exemption` | state | Deductions: `per_filer` (one amount per return), `by_status` (per filing status), `per_dependent`, `per_senior` and `per_blind` (each filer 65+ or blind; the spouse too on a joint return) |
 | `exemption_credits` | state | Credits against tax: `personal` (one per filer, two on a joint or QSS return), `senior`, `blind`, `dependent`, and optional `phaseout` (`threshold` per status, `step`, `step_mfs`, `reduction_per_step`) |
 | `itemized` | state | `allowed`, `decouple_from_federal`, `salt_deductible` |
 | `credits` | both | `id`, `type`, and `amount`, `amount_by_status`, `schedule` (brackets applied to taxable income), `pct_of_federal` or `table`; optional `max_income` with `income: agi \| agi_less_ira` |
 | `capital_gains_treatment` | state | `ordinary` \| `preferential` \| `exempt_pct` |
 | `reciprocity_states`, `credit_for_taxes_paid_other_states` | state | |
+| `unmodeled_gains_tax` | state | `name`, `standard_deduction`: a capital gains tax ouch doesn't compute; results warn when long-term gains exceed the deduction (Washington) |
 
 The federal file is much larger (brackets, standard deduction, itemized limits,
 QBI, payroll, NIIT, AMT, capital-loss limits, the full credit suite, estimated

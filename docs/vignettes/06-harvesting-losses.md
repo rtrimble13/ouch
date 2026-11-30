@@ -261,8 +261,8 @@ Simulated sale of 2 lot(s) on 2026-12-12
   Tax effect:
                                   Before       After           Δ
     Federal                     $ 69,350    $ 64,581   $ (4,769)
-    State (MA)                  $ 18,865    $ 18,007     $ (858)
-    Total tax                   $ 88,215    $ 82,589   $ (5,627)
+    State (MA)                  $ 18,425    $ 17,567     $ (858)
+    Total tax                   $ 87,775    $ 82,149   $ (5,627)
 
   Deferred cost (harvesting is largely a deferral):
     Basis reduction                           $ 17,155
@@ -330,8 +330,8 @@ Simulated sale of 3 lot(s) on 2026-12-12
   Tax effect:
                                   Before       After           Δ
     Federal                     $ 69,350    $ 62,569   $ (6,781)
-    State (MA)                  $ 18,865    $ 17,595   $ (1,270)
-    Total tax                   $ 88,215    $ 80,165   $ (8,051)
+    State (MA)                  $ 18,425    $ 17,155   $ (1,270)
+    Total tax                   $ 87,775    $ 79,725   $ (8,051)
 
   Deferred cost (harvesting is largely a deferral):
     Basis reduction                           $ 25,396
