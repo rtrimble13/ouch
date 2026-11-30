@@ -427,13 +427,13 @@ $ ouch profile show
     "name": "",
     "birth_date": "1992-02-11",
     "blind": false,
+    "student_or_disabled_months": 0,
     "filing_status": "single",
     "state": "PA",
     "locality": "",
     "residency_months": 12,
     "former_state": ""
   },
-  "spouse": null,
 ```
 
 When a figure surprises you, this is the fastest way to check that `ouch` read

@@ -520,8 +520,16 @@ def _compute_federal(inp: TaxInput, fed: FederalData,
         + Money(inv.ordinary_dividends)
         + maxm(ZERO, netting.ordinary_component + netting.preferential_gain
                + netting.unrecap_1250 + netting.collectibles))
+    # Each person's earned income for the dependent care limit (Form 2441
+    # lines 4–5): their W-2 box 1, plus Schedule SE line 3 less the deductible
+    # half of SE tax for whoever owns the business (a loss reduces it).
+    se_earned = se_net - se.se_deduction
+    owner_is_spouse = biz.owner == "spouse"
+    earned_by_person = (
+        Money(inp.income.wages.taxpayer_w2) + (ZERO if owner_is_spouse else se_earned),
+        Money(inp.income.wages.spouse_w2) + (se_earned if owner_is_spouse else ZERO))
     credits = compute_credits(inp, agi, income_tax_liability, earned_income,
-                              eitc_investment_income, fed)
+                              eitc_investment_income, fed, earned_by_person)
     if credits.nonrefundable_used > income_tax_liability:
         raise InvariantError("nonrefundable credits exceed tax liability")
     for item in credits.items:

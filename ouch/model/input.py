@@ -31,6 +31,11 @@ class Person(_Frozen):
     name: str = ""
     birth_date: Optional[date] = None
     blind: bool = False
+    # Months of the year this person was a full-time student or not able to
+    # care for themselves. On a joint return they count as earning at least
+    # $250 a month ($500 for two or more qualifying persons) toward the
+    # dependent care credit's earned-income limit (§21(d)(2)).
+    student_or_disabled_months: int = Field(default=0, ge=0, le=12)
 
 
 class Taxpayer(Person):

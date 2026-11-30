@@ -885,6 +885,13 @@ CASES = [
          "Form 2441 2026 second-tier phase-down; CTC for two children",
          wages_tp=120_000, wages_sp=40_000, spouse=True,
          kids=("2022-02-01", "2019-06-01"), care=8_000, withholding=10_000),
+    Case("2026_dependent_care_one_earner", "Dependent care credit: one-earner couple", J,
+         "§21(d)(1): expenses limited to the lower-earning spouse's earned "
+         "income, so a couple with one earner gets no care credit",
+         wages_tp=125_025, spouse=True, kids=("2021-05-01",), care=4_000,
+         withholding=12_000,
+         notes="Regression fixture (rtrimble13/ouch#16): ouch used household "
+               "earned income and allowed $1,050."),
     Case("2026_amt_capital_gains", "AMT triggered by large capital gains", S,
          "AMT with the exemption phased out at 50%; Form 6251 Part III "
          "breakpoints measured from regular-tax ordinary income",

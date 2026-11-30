@@ -217,15 +217,81 @@ def earned_income_credit(inp: TaxInput, agi: Money, earned_income: Money,
 # ---------------------------------------------------------------------------
 
 
+def _deemed(actual: Money, months: int, monthly: Money) -> Money:
+    """§21(d)(2): for each month a person was a full-time student or not
+    able to care for themselves, earned income is at least `monthly`, or
+    their actual earnings that month if higher (Form 2441 instructions,
+    "If You or Your Spouse Was a Student or Disabled"). Actual earnings are
+    assumed to be spread evenly over the year."""
+    if months <= 0:
+        return actual
+    per_month = maxm(actual, ZERO) / 12
+    return per_month * (12 - months) + maxm(per_month, monthly) * months
+
+
+def _care_earned_limit(inp: TaxInput, earned_income: Money,
+                       earned_by_person: tuple[Money, Money] | None,
+                       qualifying: int, care, note) -> Money:
+    joint = inp.taxpayer.filing_status == FilingStatus.MARRIED_FILING_JOINTLY
+    if earned_by_person is None:
+        return maxm(earned_income, ZERO)
+    taxpayer, spouse = earned_by_person
+    monthly = care.deemed_monthly_income_two_plus if qualifying > 1 \
+        else care.deemed_monthly_income_one
+    if not joint:
+        return maxm(taxpayer, ZERO)
+    tp_months = inp.taxpayer.student_or_disabled_months
+    sp_months = inp.spouse.student_or_disabled_months if inp.spouse else 0
+    if monthly is not None and (tp_months or sp_months):
+        monthly = Money(monthly)
+        if tp_months and sp_months:
+            # Only one spouse can be treated as earning in a given month.
+            # The months aren't known to differ, so deem them for one
+            # spouse only: whichever gives the larger limit.
+            note("child and dependent care credit: both spouses have student "
+                 "or disabled months; only one can be treated as earning in "
+                 "any month, so ouch assumed the months overlap")
+            limit = maxm(minm(_deemed(taxpayer, tp_months, monthly), spouse),
+                         minm(taxpayer, _deemed(spouse, sp_months, monthly)))
+            return maxm(limit, ZERO)
+        taxpayer = _deemed(taxpayer, tp_months, monthly)
+        spouse = _deemed(spouse, sp_months, monthly)
+    limit = maxm(minm(taxpayer, spouse), ZERO)
+    if limit <= ZERO:
+        who = "your spouse has" if spouse <= ZERO else "you have"
+        note(f"child and dependent care credit: $0, because {who} no earned "
+             "income. A spouse who was a full-time student or not able to "
+             "care for themselves counts as earning $250 a month ($500 for two "
+             "or more qualifying persons): set student_or_disabled_months")
+    return limit
+
+
 def dependent_care_credit(inp: TaxInput, agi: Money, earned_income: Money,
-                          fed: FederalData) -> Money:
+                          fed: FederalData,
+                          earned_by_person: tuple[Money, Money] | None = None,
+                          warnings: list[str] | None = None) -> Money:
     """Nonrefundable. The rate steps down from max_rate to min_rate as AGI
     rises, by step_rate for each step (or part) over agi_threshold. From
     2026 a second step-down takes it lower still at higher AGI (draft 2026
-    Instructions for Form 2441, line 8 "2026 Phaseout Schedule")."""
+    Instructions for Form 2441, line 8 "2026 Phaseout Schedule").
+
+    Expenses are limited to earned income (§21(d)(1); Form 2441 lines 4–6):
+    the taxpayer's own, or on a joint return the lesser of the two spouses'.
+    `earned_by_person` is (taxpayer, spouse), each W-2 box 1 plus their own
+    net self-employment earnings; without it the household figure is used.
+    Married filing separately gets no credit (§21(e)(2)); the living-apart
+    exception that treats you as unmarried isn't modeled."""
     care = fed.credits.child_dependent_care
     expenses = Money(inp.expenses.dependent_care)
     if care is None or expenses <= ZERO:
+        return ZERO
+    note = warnings.append if warnings is not None else (lambda _: None)
+    status = inp.taxpayer.filing_status
+    if status == FilingStatus.MARRIED_FILING_SEPARATELY:
+        note("child and dependent care credit: married filing separately can't "
+             "claim it unless you lived apart from your spouse for the last 6 "
+             "months of the year and kept up the qualifying person's home "
+             "(then you're treated as unmarried; ouch doesn't model that)")
         return ZERO
     qualifying = 0
     for dep in inp.dependents:
@@ -236,7 +302,9 @@ def dependent_care_credit(inp: TaxInput, agi: Money, earned_income: Money,
         return ZERO
     cap = Money(care.max_expenses_one if qualifying == 1
                 else care.max_expenses_two_plus)
-    base = minm(expenses, cap, maxm(earned_income, ZERO))
+    limit = _care_earned_limit(inp, earned_income, earned_by_person, qualifying,
+                               care, note)
+    base = minm(expenses, cap, limit)
     excess = maxm(ZERO, agi - Money(care.agi_threshold))
     steps = math.ceil(excess.ratio(Money(care.step))) if excess > ZERO else 0
     rate = max(care.max_rate - care.step_rate * steps, care.min_rate)
@@ -362,7 +430,8 @@ class CreditsResult:
 
 def compute_credits(inp: TaxInput, agi: Money, tax_liability: Money,
                     earned_income: Money, investment_income: Money,
-                    fed: FederalData) -> CreditsResult:
+                    fed: FederalData,
+                    earned_by_person: tuple[Money, Money] | None = None) -> CreditsResult:
     """Nonrefundable credits applied in order and clamped to remaining
     liability (residue reported); refundable credits applied after and may
     drive the balance negative."""
@@ -387,7 +456,8 @@ def compute_credits(inp: TaxInput, agi: Money, tax_liability: Money,
 
     # Nonrefundable cascade (statutory ordering, simplified)
     apply_nonrefundable("fed.credits.care", "child and dependent care credit",
-                        dependent_care_credit(inp, agi, earned_income, fed))
+                        dependent_care_credit(inp, agi, earned_income, fed,
+                                              earned_by_person, warnings))
     aotc_nonref, aotc_ref = aotc_credit(inp, agi, fed)
     apply_nonrefundable("fed.credits.aotc", "American Opportunity credit "
                         "(nonrefundable 60%)", aotc_nonref)

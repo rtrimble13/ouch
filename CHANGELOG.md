@@ -6,6 +6,19 @@ Changes that don't ship in the package (tests, CI, documentation) need no entry.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-11-29
+
+The child and dependent care credit now applies the earned-income limit the way Form 2441 does (rtrimble13/ouch#16). **Estimates change** for married couples where one spouse earns little or nothing, and for married filing separately.
+
+### Fixed
+
+- **Earned-income limit:** qualifying expenses are capped at the *lower-earning spouse's* earned income on a joint return (IRC §21(d)(1)), not at the household's. Each spouse's earned income is their W-2 box 1, plus their own net self-employment earnings less the deductible half of SE tax (per `income.business.owner`). A loss reduces it. A couple where one spouse has no earned income now gets **no credit**, with a warning saying why. Example (2025): one spouse earning $100,000, the other nothing, $3,000 of daycare: was $600, now $0. If the other spouse earned $2,000, it's $400.
+- **Married filing separately** gets no credit (§21(e)(2)), with a warning. The exception for spouses who lived apart for the last six months isn't modeled.
+
+### Added
+
+- `taxpayer.student_or_disabled_months` and `spouse.student_or_disabled_months`: months a spouse was a full-time student or not able to care for themselves. On a joint return that spouse counts as earning at least $250 a month ($500 with two or more qualifying persons; §21(d)(2), Form 2441 instructions), so a student spouse no longer zeroes the credit. Earnings are assumed to be spread evenly across the year.
+
 ## [0.8.0] - 2026-11-29
 
 Fixes found while regenerating every sample in the manual and vignettes from real runs (rtrimble13/ouch#29). **Colorado estimates change** for filers who take the standard deduction.

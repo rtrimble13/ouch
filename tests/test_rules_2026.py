@@ -109,14 +109,16 @@ def test_care_rate_matches_every_row_of_the_2026_schedule(fed, status, schedule)
 
 
 def test_care_credit_through_the_pipeline(data):
-    """MFJ, wages 160,000, two children under 13, care expenses 6,000.
+    """MFJ, wages 120,000 + 40,000, two children under 13, care expenses 6,000
+    (the lower earner's $40,000 doesn't limit them).
     Rate: 35% after the first tier; 10,000 over 150,000 → 3 steps of $4,000
     (rounded up) → 32%. Credit 32% × 6,000 = 1,920 (2025's schedule would
     give its 20% floor: 1,200)."""
     kids = [{"name": "a", "birth_date": "2018-01-01", "relationship": "child"},
             {"name": "b", "birth_date": "2021-01-01", "relationship": "child"}]
     r = _run(data, taxpayer={"filing_status": "married_filing_jointly", "state": ""},
-             dependents=kids, income={"wages": {"taxpayer_w2": "160000"}},
+             dependents=kids, income={"wages": {"taxpayer_w2": "120000",
+                                                "spouse_w2": "40000"}},
              expenses={"dependent_care": "6000"})
     assert r.trace.get("fed.credits.care").amount == Money(1_920)
 
